@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Contas from './paginas/Contas'
+import Meses from './paginas/Meses'
 
 // Telas do menu lateral. As que ainda não existem mostram um aviso.
 const TELAS = [
@@ -11,7 +12,7 @@ const TELAS = [
 type Nome = (typeof TELAS)[number]['nome']
 
 function App() {
-  const [tela, setTela] = useState<Nome>('Contas')
+  const [tela, setTela] = useState<Nome>('Meses')
   const atual = TELAS.find((t) => t.nome === tela)!
 
   return (
@@ -33,7 +34,9 @@ function App() {
         ))}
       </nav>
       <main className="conteudo">
-        {tela === 'Contas' ? (
+        {tela === 'Meses' ? (
+          <Meses />
+        ) : tela === 'Contas' ? (
           <Contas />
         ) : (
           <div className="vazio-grande">

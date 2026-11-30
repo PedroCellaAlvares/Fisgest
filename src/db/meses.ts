@@ -12,6 +12,37 @@ export async function criarMes(id: string, observacao?: string): Promise<string>
   return id
 }
 
+/**
+ * Cria o mês já com as contas preenchidas, tudo de uma vez (ou nada, se der erro):
+ * - se existe um mês anterior, copia os saldos dele (só das contas ainda ativas);
+ * - se é o primeiro mês, coloca todas as contas ativas com saldo zero.
+ * "Anterior" é o mês mais recente que vem antes do novo, mesmo que haja meses pulados.
+ * Devolve quantas contas entraram no mês.
+ */
+export async function criarMesComCopia(id: string): Promise<number> {
+  if (!FORMATO_MES.test(id)) throw new Error('Mês inválido. Use o formato AAAA-MM (ex.: 2026-11).')
+  return db.transaction('rw', [db.meses, db.saldosConta, db.contas], async () => {
+    if (await db.meses.get(id)) throw new Error(`O mês ${id} já existe.`)
+    await db.meses.add({ id })
+
+    const ativas = (await db.contas.toArray()).filter((c) => !c.arquivada)
+    const idsAtivas = new Set(ativas.map((c) => c.id))
+    const anterior = await db.meses.where('id').below(id).last()
+
+    let novos: SaldoConta[]
+    if (anterior) {
+      const doAnterior = await db.saldosConta.where('mesId').equals(anterior.id).toArray()
+      novos = doAnterior
+        .filter((s) => idsAtivas.has(s.contaId))
+        .map((s) => ({ mesId: id, contaId: s.contaId, valor: s.valor }))
+    } else {
+      novos = ativas.map((c) => ({ mesId: id, contaId: c.id, valor: 0 }))
+    }
+    await db.saldosConta.bulkAdd(novos)
+    return novos.length
+  })
+}
+
 /** Do mais recente para o mais antigo. */
 export async function listarMeses(): Promise<Mes[]> {
   return (await db.meses.orderBy('id').toArray()).reverse()

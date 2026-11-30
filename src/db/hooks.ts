@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { listarCategorias } from './categorias'
 import { listarContas } from './contas'
 import { listarPapeis } from './papeis'
-import { listarMeses, listarPosicoesDoMes, listarSaldosDoMes } from './meses'
+import { db } from './db'
+import { listarMeses, listarPosicoesDoMes, listarSaldosDoMes, obterMes } from './meses'
 
 // Retornam `undefined` enquanto carregam e depois a lista (pode ser []).
 
@@ -16,6 +17,11 @@ export const usePapeis = (incluirArquivados = false) =>
   useLiveQuery(() => listarPapeis(incluirArquivados), [incluirArquivados])
 
 export const useMeses = () => useLiveQuery(() => listarMeses(), [])
+
+export const useMes = (id: string) => useLiveQuery(() => obterMes(id), [id])
+
+/** Todos os saldos de todos os meses (usado para os totais da lista de meses). */
+export const useTodosSaldos = () => useLiveQuery(() => db.saldosConta.toArray(), [])
 
 export const useSaldosDoMes = (mesId: string) =>
   useLiveQuery(() => listarSaldosDoMes(mesId), [mesId])
