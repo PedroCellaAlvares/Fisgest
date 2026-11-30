@@ -1,0 +1,41 @@
+import { db } from './db'
+import type { Papel, TipoPapel } from './tipos'
+
+export async function criarPapel(codigo: string, tipo: TipoPapel): Promise<number> {
+  const codigoLimpo = codigo.trim()
+  if (!codigoLimpo) throw new Error('O código/nome do papel não pode ficar vazio.')
+  return db.papeis.add({ codigo: codigoLimpo, tipo, arquivado: false })
+}
+
+/** Por padrão só traz os papéis ativos. */
+export async function listarPapeis(incluirArquivados = false): Promise<Papel[]> {
+  const todos = await db.papeis.orderBy('codigo').toArray()
+  return incluirArquivados ? todos : todos.filter((p) => !p.arquivado)
+}
+
+export async function editarPapel(
+  id: number,
+  dados: Partial<Pick<Papel, 'codigo' | 'tipo' | 'arquivado'>>,
+): Promise<void> {
+  if (dados.codigo !== undefined && !dados.codigo.trim()) {
+    throw new Error('O código/nome do papel não pode ficar vazio.')
+  }
+  await db.papeis.update(id, { ...dados, ...(dados.codigo && { codigo: dados.codigo.trim() }) })
+}
+
+export function arquivarPapel(id: number) {
+  return editarPapel(id, { arquivado: true })
+}
+
+export function desarquivarPapel(id: number) {
+  return editarPapel(id, { arquivado: false })
+}
+
+/** Só apaga de vez se o papel nunca teve posição em nenhum mês; senão, arquive. */
+export async function apagarPapel(id: number): Promise<void> {
+  const usos = await db.posicoesPapel.where('papelId').equals(id).count()
+  if (usos > 0) {
+    throw new Error(`Este papel tem posição em ${usos} mês(es). Arquive-o para manter o histórico.`)
+  }
+  await db.papeis.delete(id)
+}

@@ -1,0 +1,104 @@
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: #1f2937;
+  background: #f3f4f6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+.menu {
+  width: 220px;
+  background: #111827;
+  color: #e5e7eb;
+  padding: 1.25rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.menu h1 {
+  font-size: 1.05rem;
+  margin: 0 0.5rem 1rem;
+}
+
+.menu button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.menu button:hover {
+  background: #1f2937;
+}
+
+.menu button.ativo {
+  background: #2563eb;
+  color: #fff;
+}
+
+.conteudo {
+  flex: 1;
+  padding: 1.5rem 2rem;
+  max-width: 900px;
+}
+
+.cartao {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.cartao h3 {
+  margin-top: 0;
+}
+
+.linha {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+input,
+select {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.conteudo button {
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+}
+
+.erro {
+  color: #b91c1c;
+  margin: 0.25rem 0;
+}
+
+.vazio {
+  color: #6b7280;
+}
