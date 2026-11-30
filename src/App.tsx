@@ -1,28 +1,45 @@
 import { useState } from 'react'
-import TesteBanco from './TesteBanco'
+import Contas from './paginas/Contas'
 
-// Telas do menu lateral. As reais entram nas próximas fases.
-const TELAS = ['Meses', 'Contas', 'Investimentos', 'Evolução', 'Teste do banco'] as const
-type Tela = (typeof TELAS)[number]
+// Telas do menu lateral. As que ainda não existem mostram um aviso.
+const TELAS = [
+  { nome: 'Meses', fase: 3 },
+  { nome: 'Contas', fase: 2 },
+  { nome: 'Investimentos', fase: 4 },
+  { nome: 'Evolução', fase: 6 },
+] as const
+type Nome = (typeof TELAS)[number]['nome']
 
 function App() {
-  const [tela, setTela] = useState<Tela>('Teste do banco')
+  const [tela, setTela] = useState<Nome>('Contas')
+  const atual = TELAS.find((t) => t.nome === tela)!
 
   return (
     <div className="app">
-      <nav className="menu">
-        <h1>Painel de Patrimônio</h1>
+      <nav className="menu" aria-label="Menu principal">
+        <div className="marca">
+          <i aria-hidden="true" />
+          Patrimônio
+        </div>
         {TELAS.map((t) => (
-          <button key={t} className={t === tela ? 'ativo' : ''} onClick={() => setTela(t)}>
-            {t}
+          <button
+            key={t.nome}
+            className={'menu-item' + (t.nome === tela ? ' ativo' : '')}
+            aria-current={t.nome === tela ? 'page' : undefined}
+            onClick={() => setTela(t.nome)}
+          >
+            {t.nome}
           </button>
         ))}
       </nav>
       <main className="conteudo">
-        {tela === 'Teste do banco' ? (
-          <TesteBanco />
+        {tela === 'Contas' ? (
+          <Contas />
         ) : (
-          <p className="vazio">A tela “{tela}” será construída numa próxima fase.</p>
+          <div className="vazio-grande">
+            <h2>{atual.nome}</h2>
+            <p>Esta tela chega na Fase {atual.fase} do plano.</p>
+          </div>
         )}
       </main>
     </div>

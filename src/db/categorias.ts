@@ -29,3 +29,34 @@ export async function apagarCategoria(id: number): Promise<void> {
   }
   await db.categorias.delete(id)
 }
+
+const CATEGORIAS_PADRAO = [
+  { nome: 'Conta corrente', cor: '#5aa9e6' },
+  { nome: 'Poupança', cor: '#5eb88c' },
+  { nome: 'Carteira', cor: '#e3b04b' },
+  { nome: 'Corretora', cor: '#9b8cf0' },
+]
+
+const CHAVE_PADRAO = 'categorias-padrao-criadas'
+
+/**
+ * Na primeira abertura, cria algumas categorias sugeridas.
+ * Só roda uma vez: se o usuário apagar tudo depois, não volta a criar.
+ */
+export async function garantirCategoriasPadrao(): Promise<void> {
+  try {
+    if (localStorage.getItem(CHAVE_PADRAO)) return
+  } catch {
+    return
+  }
+  await db.transaction('rw', db.categorias, async () => {
+    if ((await db.categorias.count()) === 0) {
+      await db.categorias.bulkAdd(CATEGORIAS_PADRAO as Categoria[])
+    }
+  })
+  try {
+    localStorage.setItem(CHAVE_PADRAO, '1')
+  } catch {
+    /* sem localStorage: só pode se repetir se o banco estiver vazio */
+  }
+}
