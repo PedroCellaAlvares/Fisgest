@@ -686,3 +686,208 @@ select {
     flex-wrap: wrap;
   }
 }
+
+/* ---------- Fase 4: investimentos ---------- */
+
+.totais {
+  display: flex;
+  gap: 2.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.totais .total-contas {
+  margin-top: 0 !important;
+}
+
+.bloco-topo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  margin: 2rem 0 0.9rem;
+  flex-wrap: wrap;
+}
+
+.bloco-titulo {
+  font-size: 1.35rem;
+}
+
+.bloco-total {
+  flex: 1;
+  color: var(--ouro-forte);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.opcao {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.opcao:hover {
+  border-color: #35506a;
+}
+
+.opcao.marcada {
+  border-color: var(--ouro);
+  background: rgb(227 176 75 / 7%);
+}
+
+.opcao input {
+  accent-color: var(--ouro);
+  margin-top: 0.3rem;
+}
+
+.opcao strong {
+  display: block;
+}
+
+.opcao small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.conta-linha.posicao {
+  flex-wrap: wrap;
+}
+
+.conta-linha.posicao .nome {
+  min-width: 6rem;
+}
+
+.campos-posicao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.campo-dinheiro.estreito {
+  width: 7.5rem;
+}
+
+.campo-dinheiro.estreito input {
+  padding-left: 0.2rem;
+}
+
+.operador {
+  color: var(--texto-suave);
+}
+
+.total-posicao {
+  min-width: 8.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.opcao-arquivadas {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 600px) {
+  .campos-posicao {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .conta-linha.posicao .salvo {
+    flex: 0 0 auto;
+  }
+  .operador.igual {
+    display: none;
+  }
+  .total-posicao {
+    min-width: 0;
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+/* ---------- Preço médio e resultado ---------- */
+
+:root {
+  --ganho: #5eb88c;
+  --perda: #f08a8a;
+}
+
+.resultado {
+  font-weight: 600;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.resultado.ganho {
+  color: var(--ganho);
+}
+
+.resultado.perda {
+  color: var(--perda);
+}
+
+.resultado.neutro {
+  color: var(--texto-suave);
+}
+
+.resultado small {
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.secao-topo .resultado {
+  margin-right: 0.4rem;
+}
+
+.bloco-total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.linha-medio {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: -0.2rem;
+  padding-left: 0.1rem;
+}
+
+.rotulo-medio {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+}
+
+.dica-medio {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.linha-medio .campo-dinheiro {
+  width: 10rem;
+}
+
+.linha-medio .campo-dinheiro input {
+  padding: 0.35rem 0;
+}
+
+@media (max-width: 600px) {
+  .secao-topo {
+    flex-wrap: wrap;
+    row-gap: 0.15rem;
+  }
+  .secao-topo .resultado {
+    order: 3;
+    flex-basis: 100%;
+    margin: 0;
+  }
+}

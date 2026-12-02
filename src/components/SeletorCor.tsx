@@ -3,11 +3,12 @@ import { PALETA } from '../utils/cores'
 interface Props {
   valor: string
   aoMudar: (hex: string) => void
+  rotulo?: string
 }
 
-export default function SeletorCor({ valor, aoMudar }: Props) {
+export default function SeletorCor({ valor, aoMudar, rotulo = 'Cor' }: Props) {
   return (
-    <div className="cores" role="radiogroup" aria-label="Cor da categoria">
+    <div className="cores" role="radiogroup" aria-label={rotulo}>
       {PALETA.map((c) => (
         <button
           key={c.hex}

@@ -1,0 +1,158 @@
+import { useState } from 'react'
+import {
+  apagarPapel,
+  criarPapel,
+  editarPapel,
+  type ModoValor,
+  type Papel,
+  type TipoPapel,
+} from '../db'
+
+interface Props {
+  papel?: Papel // se vier, estamos editando
+  tipos: TipoPapel[]
+  tipoInicial?: number
+  aoConcluir: () => void
+}
+
+const MODOS: { valor: ModoValor; titulo: string; texto: string }[] = [
+  {
+    valor: 'unitario',
+    titulo: 'Preço por unidade',
+    texto: 'Você informa a quantidade e o preço de 1 unidade; o total é calculado. Bom para ações, FIIs e cripto.',
+  },
+  {
+    valor: 'total',
+    titulo: 'Valor total',
+    texto: 'Você informa só quanto o investimento vale hoje. Bom para Tesouro, CDB e fundos.',
+  },
+]
+
+export default function FormPapel({ papel, tipos, tipoInicial, aoConcluir }: Props) {
+  const [codigo, setCodigo] = useState(papel?.codigo ?? '')
+  const [tipoId, setTipoId] = useState<number | ''>(
+    papel?.tipoId ?? tipoInicial ?? tipos[0]?.id ?? '',
+  )
+  const [modo, setModo] = useState<ModoValor>(papel?.modoValor ?? 'unitario')
+  const [erro, setErro] = useState('')
+  const [confirmando, setConfirmando] = useState(false)
+
+  async function executar(acao: () => Promise<unknown>) {
+    setErro('')
+    try {
+      await acao()
+      aoConcluir()
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e))
+      setConfirmando(false)
+    }
+  }
+
+  function salvar(e: React.FormEvent) {
+    e.preventDefault()
+    if (tipoId === '') {
+      setErro('Escolha um tipo para o papel.')
+      return
+    }
+    executar(() =>
+      papel
+        ? editarPapel(papel.id, { codigo, tipoId, modoValor: modo })
+        : criarPapel(codigo, tipoId, modo),
+    )
+  }
+
+  return (
+    <form onSubmit={salvar}>
+      {erro && (
+        <p className="erro" role="alert">
+          {erro}
+        </p>
+      )}
+
+      <div className="campo">
+        <label htmlFor="papel-codigo">Código ou nome</label>
+        <input
+          id="papel-codigo"
+          type="text"
+          value={codigo}
+          placeholder="Ex.: PETR4, Tesouro Selic, BTC"
+          onChange={(e) => setCodigo(e.target.value)}
+        />
+      </div>
+
+      <div className="campo">
+        <label htmlFor="papel-tipo">Tipo</label>
+        <select
+          id="papel-tipo"
+          value={tipoId}
+          onChange={(e) => setTipoId(e.target.value ? Number(e.target.value) : '')}
+        >
+          {tipos.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.nome}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="campo" role="radiogroup" aria-label="Como informar o valor">
+        <span className="rotulo">Como informar o valor a cada mês</span>
+        {MODOS.map((m) => (
+          <label key={m.valor} className={'opcao' + (modo === m.valor ? ' marcada' : '')}>
+            <input
+              type="radio"
+              name="modo-valor"
+              checked={modo === m.valor}
+              onChange={() => setModo(m.valor)}
+            />
+            <span>
+              <strong>{m.titulo}</strong>
+              <small>{m.texto}</small>
+            </span>
+          </label>
+        ))}
+        {papel && (
+          <p className="dica">Mudar isso vale para os próximos preenchimentos. Os meses antigos não mudam.</p>
+        )}
+      </div>
+
+      <div className="form-rodape">
+        <button type="submit" className="btn btn-primario">
+          Salvar
+        </button>
+        <button type="button" className="btn" onClick={aoConcluir}>
+          Cancelar
+        </button>
+        {papel && <span className="espaco" />}
+        {papel && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => executar(() => editarPapel(papel.id, { arquivado: !papel.arquivado }))}
+          >
+            {papel.arquivado ? 'Reativar' : 'Arquivar'}
+          </button>
+        )}
+        {papel &&
+          (confirmando ? (
+            <button
+              type="button"
+              className="btn btn-perigo"
+              onClick={() => executar(() => apagarPapel(papel.id))}
+            >
+              Confirmar: apagar papel
+            </button>
+          ) : (
+            <button type="button" className="btn btn-perigo" onClick={() => setConfirmando(true)}>
+              Apagar
+            </button>
+          ))}
+      </div>
+      {papel && (
+        <p className="dica">
+          Arquivar tira o papel dos meses novos e mantém o histórico dos meses antigos.
+        </p>
+      )}
+    </form>
+  )
+}

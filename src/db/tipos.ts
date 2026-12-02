@@ -1,4 +1,4 @@
-// Tipos do banco. Todos os valores em dinheiro são guardados em CENTAVOS (número inteiro).
+// Tipos do banco. Todos os valores em dinheiro são guardados em CENTAVOS.
 
 export interface Categoria {
   id: number
@@ -13,21 +13,25 @@ export interface Conta {
   arquivada: boolean
 }
 
-export const TIPOS_PAPEL = {
-  acao: 'Ação',
-  fii: 'Fundo imobiliário',
-  etf: 'ETF',
-  renda_fixa: 'Renda fixa',
-  cripto: 'Cripto',
-  outro: 'Outro',
-} as const
+/** Tipo de investimento criado pelo usuário, ex.: Ações, Fundos imobiliários, Renda fixa. */
+export interface TipoPapel {
+  id: number
+  nome: string
+  cor: string
+}
 
-export type TipoPapel = keyof typeof TIPOS_PAPEL
+/**
+ * Como o valor do papel é informado a cada mês:
+ * - "unitario": quantidade + preço de 1 unidade (o total é calculado). Ex.: ações, FIIs, cripto.
+ * - "total": só o valor total de hoje. Ex.: Tesouro, CDB.
+ */
+export type ModoValor = 'unitario' | 'total'
 
 export interface Papel {
   id: number
   codigo: string // ex.: PETR4, Tesouro Selic, BTC
-  tipo: TipoPapel
+  tipoId: number
+  modoValor: ModoValor
   arquivado: boolean
 }
 
@@ -45,6 +49,8 @@ export interface SaldoConta {
 export interface PosicaoPapel {
   mesId: string
   papelId: number
-  quantidade: number // pode ser fracionada (ex.: 0.0123 BTC)
-  valorAtualTotal: number // centavos
+  quantidade: number // pode ser fracionada (ex.: 0.0123 BTC); vale 1 no modo "total"
+  precoUnitario?: number // centavos de 1 unidade (pode ter casas extras); só no modo "unitario"
+  precoMedio?: number // centavos de 1 unidade pago em média (opcional); só no modo "unitario"; 0 ou vazio = não informado
+  valorAtualTotal: number // centavos; no modo "unitario" é quantidade × precoUnitario
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Contas from './paginas/Contas'
+import Investimentos from './paginas/Investimentos'
 import Meses from './paginas/Meses'
 
 // Telas do menu lateral. As que ainda não existem mostram um aviso.
@@ -38,6 +39,8 @@ function App() {
           <Meses />
         ) : tela === 'Contas' ? (
           <Contas />
+        ) : tela === 'Investimentos' ? (
+          <Investimentos />
         ) : (
           <div className="vazio-grande">
             <h2>{atual.nome}</h2>

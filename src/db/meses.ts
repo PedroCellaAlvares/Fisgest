@@ -13,34 +13,54 @@ export async function criarMes(id: string, observacao?: string): Promise<string>
 }
 
 /**
- * Cria o mês já com as contas preenchidas, tudo de uma vez (ou nada, se der erro):
- * - se existe um mês anterior, copia os saldos dele (só das contas ainda ativas);
- * - se é o primeiro mês, coloca todas as contas ativas com saldo zero.
+ * Cria o mês já preenchido, tudo de uma vez (ou nada, se der erro):
+ * - se existe um mês anterior, copia os saldos das contas e as posições dos papéis dele
+ *   (só os que ainda estão ativos);
+ * - se é o primeiro mês, coloca todas as contas e papéis ativos zerados.
  * "Anterior" é o mês mais recente que vem antes do novo, mesmo que haja meses pulados.
- * Devolve quantas contas entraram no mês.
+ * Devolve quantas contas e quantos papéis entraram no mês.
  */
-export async function criarMesComCopia(id: string): Promise<number> {
+export async function criarMesComCopia(id: string): Promise<{ contas: number; papeis: number }> {
   if (!FORMATO_MES.test(id)) throw new Error('Mês inválido. Use o formato AAAA-MM (ex.: 2026-11).')
-  return db.transaction('rw', [db.meses, db.saldosConta, db.contas], async () => {
-    if (await db.meses.get(id)) throw new Error(`O mês ${id} já existe.`)
-    await db.meses.add({ id })
+  return db.transaction(
+    'rw',
+    [db.meses, db.saldosConta, db.contas, db.posicoesPapel, db.papeis],
+    async () => {
+      if (await db.meses.get(id)) throw new Error(`O mês ${id} já existe.`)
+      await db.meses.add({ id })
 
-    const ativas = (await db.contas.toArray()).filter((c) => !c.arquivada)
-    const idsAtivas = new Set(ativas.map((c) => c.id))
-    const anterior = await db.meses.where('id').below(id).last()
+      const contasAtivas = (await db.contas.toArray()).filter((c) => !c.arquivada)
+      const papeisAtivos = (await db.papeis.toArray()).filter((p) => !p.arquivado)
+      const idsContas = new Set(contasAtivas.map((c) => c.id))
+      const idsPapeis = new Set(papeisAtivos.map((p) => p.id))
+      const anterior = await db.meses.where('id').below(id).last()
 
-    let novos: SaldoConta[]
-    if (anterior) {
-      const doAnterior = await db.saldosConta.where('mesId').equals(anterior.id).toArray()
-      novos = doAnterior
-        .filter((s) => idsAtivas.has(s.contaId))
-        .map((s) => ({ mesId: id, contaId: s.contaId, valor: s.valor }))
-    } else {
-      novos = ativas.map((c) => ({ mesId: id, contaId: c.id, valor: 0 }))
-    }
-    await db.saldosConta.bulkAdd(novos)
-    return novos.length
-  })
+      let saldos: SaldoConta[]
+      let posicoes: PosicaoPapel[]
+      if (anterior) {
+        const saldosAnt = await db.saldosConta.where('mesId').equals(anterior.id).toArray()
+        saldos = saldosAnt
+          .filter((s) => idsContas.has(s.contaId))
+          .map((s) => ({ ...s, mesId: id }))
+        const posicoesAnt = await db.posicoesPapel.where('mesId').equals(anterior.id).toArray()
+        posicoes = posicoesAnt
+          .filter((p) => idsPapeis.has(p.papelId))
+          .map((p) => ({ ...p, mesId: id }))
+      } else {
+        saldos = contasAtivas.map((c) => ({ mesId: id, contaId: c.id, valor: 0 }))
+        posicoes = papeisAtivos.map((p) => ({
+          mesId: id,
+          papelId: p.id,
+          quantidade: p.modoValor === 'total' ? 1 : 0,
+          ...(p.modoValor === 'unitario' && { precoUnitario: 0 }),
+          valorAtualTotal: 0,
+        }))
+      }
+      await db.saldosConta.bulkAdd(saldos)
+      await db.posicoesPapel.bulkAdd(posicoes)
+      return { contas: saldos.length, papeis: posicoes.length }
+    },
+  )
 }
 
 /** Do mais recente para o mais antigo. */
@@ -83,7 +103,72 @@ export async function removerSaldo(mesId: string, contaId: number): Promise<void
 
 // ---------- Posições dos papéis ----------
 
-/** Cria a posição ou substitui a que já existia para (mês, papel). */
+/**
+ * Papel no modo "unitario": grava quantidade e preço de 1 unidade (em centavos, pode ter
+ * casas extras, ex.: 0,0042) e calcula o total arredondado para centavos.
+ */
+export async function definirPosicaoUnitaria(
+  mesId: string,
+  papelId: number,
+  quantidade: number,
+  precoUnitario: number,
+  precoMedio?: number,
+): Promise<void> {
+  if (!Number.isFinite(quantidade) || quantidade < 0) {
+    throw new Error('A quantidade deve ser um número maior ou igual a zero.')
+  }
+  if (!Number.isFinite(precoUnitario)) throw new Error('Preço inválido.')
+  if (precoMedio !== undefined && (!Number.isFinite(precoMedio) || precoMedio < 0)) {
+    throw new Error('O preço médio deve ser um número maior ou igual a zero.')
+  }
+  const valorAtualTotal = Math.round(quantidade * precoUnitario)
+  await db.posicoesPapel.put({
+    mesId,
+    papelId,
+    quantidade,
+    precoUnitario,
+    valorAtualTotal,
+    ...(precoMedio !== undefined && { precoMedio }),
+  })
+}
+
+/**
+ * Muda só a quantidade, o preço atual e/ou o preço médio de uma posição "unitaria", mantendo o resto
+ * como está no banco (a leitura e a gravação acontecem juntas, na mesma transação).
+ */
+export async function ajustarPosicaoUnitaria(
+  mesId: string,
+  papelId: number,
+  mudancas: { quantidade?: number; precoUnitario?: number; precoMedio?: number },
+): Promise<void> {
+  await db.transaction('rw', db.posicoesPapel, async () => {
+    const atual = await db.posicoesPapel.get([mesId, papelId])
+    const quantidade = mudancas.quantidade ?? atual?.quantidade ?? 0
+    const precoAtual =
+      atual?.precoUnitario ?? (atual && atual.quantidade > 0 ? atual.valorAtualTotal / atual.quantidade : 0)
+    await definirPosicaoUnitaria(
+      mesId,
+      papelId,
+      quantidade,
+      mudancas.precoUnitario ?? precoAtual,
+      mudancas.precoMedio ?? atual?.precoMedio, // o preço médio nunca se perde ao editar o resto
+    )
+  })
+}
+
+/** Papel no modo "total": grava só o valor total de hoje (em centavos); a quantidade vale 1. */
+export async function definirPosicaoTotal(
+  mesId: string,
+  papelId: number,
+  valorAtualTotal: number,
+): Promise<void> {
+  if (!Number.isInteger(valorAtualTotal)) {
+    throw new Error('O valor deve estar em centavos (número inteiro).')
+  }
+  await db.posicoesPapel.put({ mesId, papelId, quantidade: 1, valorAtualTotal })
+}
+
+/** Versão genérica: cria ou substitui a posição de (mês, papel) exatamente como informado. */
 export async function definirPosicao(
   mesId: string,
   papelId: number,

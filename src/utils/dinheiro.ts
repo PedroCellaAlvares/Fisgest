@@ -1,3 +1,5 @@
+import { textoParaNumero } from './numeros'
+
 const formatadorBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const formatadorNumero = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
@@ -17,14 +19,8 @@ export function centavosParaTexto(centavos: number): string {
 /**
  * Converte o texto digitado em centavos.
  * "1.234,56" -> 123456 | "50" -> 5000 | "50.5" -> 5050 | "abc" -> null
- * Ponto seguido de 1 ou 2 dígitos no fim, sem vírgula, é tratado como decimal.
  */
 export function textoParaCentavos(texto: string): number | null {
-  let t = texto.replace(/[R$\s]/g, '')
-  if (!t.includes(',') && /^-?\d+\.\d{1,2}$/.test(t)) {
-    t = t.replace('.', ',')
-  }
-  const limpo = t.replace(/\./g, '').replace(',', '.')
-  if (limpo === '' || !/^-?\d+(\.\d+)?$/.test(limpo)) return null
-  return Math.round(parseFloat(limpo) * 100)
+  const n = textoParaNumero(texto)
+  return n === null ? null : Math.round(n * 100)
 }

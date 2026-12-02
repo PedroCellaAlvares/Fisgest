@@ -1,10 +1,15 @@
 import { db } from './db'
-import type { Papel, TipoPapel } from './tipos'
+import type { ModoValor, Papel } from './tipos'
 
-export async function criarPapel(codigo: string, tipo: TipoPapel): Promise<number> {
+export async function criarPapel(
+  codigo: string,
+  tipoId: number,
+  modoValor: ModoValor,
+): Promise<number> {
   const codigoLimpo = codigo.trim()
-  if (!codigoLimpo) throw new Error('O código/nome do papel não pode ficar vazio.')
-  return db.papeis.add({ codigo: codigoLimpo, tipo, arquivado: false })
+  if (!codigoLimpo) throw new Error('O código do papel não pode ficar vazio.')
+  if (!(await db.tiposPapel.get(tipoId))) throw new Error('Tipo não encontrado.')
+  return db.papeis.add({ codigo: codigoLimpo, tipoId, modoValor, arquivado: false })
 }
 
 /** Por padrão só traz os papéis ativos. */
@@ -15,10 +20,10 @@ export async function listarPapeis(incluirArquivados = false): Promise<Papel[]> 
 
 export async function editarPapel(
   id: number,
-  dados: Partial<Pick<Papel, 'codigo' | 'tipo' | 'arquivado'>>,
+  dados: Partial<Pick<Papel, 'codigo' | 'tipoId' | 'modoValor' | 'arquivado'>>,
 ): Promise<void> {
   if (dados.codigo !== undefined && !dados.codigo.trim()) {
-    throw new Error('O código/nome do papel não pode ficar vazio.')
+    throw new Error('O código do papel não pode ficar vazio.')
   }
   await db.papeis.update(id, { ...dados, ...(dados.codigo && { codigo: dados.codigo.trim() }) })
 }

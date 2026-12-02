@@ -72,8 +72,8 @@ export default function FormNovoMes({ sugestao, mesesExistentes, aoCriar, aoCanc
       ) : (
         <p className="dica">
           {anterior
-            ? `As contas e os saldos de ${nomeDoMes(anterior)} serão copiados como ponto de partida. Contas arquivadas ficam de fora.`
-            : 'Este será o primeiro mês: todas as contas ativas entram com saldo R$ 0,00 para você preencher.'}
+            ? `As contas, os investimentos e os valores de ${nomeDoMes(anterior)} serão copiados como ponto de partida. Itens arquivados ficam de fora.`
+            : 'Este será o primeiro mês: todas as contas e investimentos ativos entram zerados para você preencher.'}
         </p>
       )}
 

@@ -7,12 +7,14 @@ import {
   useCategorias,
   useContas,
   useMes,
+  usePosicoesDoMes,
   useSaldosDoMes,
 } from '../db'
 import CampoDinheiro from '../components/CampoDinheiro'
 import Gaveta from '../components/Gaveta'
 import { formatarReais } from '../utils/dinheiro'
 import { nomeDoMes } from '../utils/meses'
+import PosicoesMes from './PosicoesMes'
 
 interface Props {
   mesId: string
@@ -22,6 +24,7 @@ interface Props {
 export default function MesPainel({ mesId, aoVoltar }: Props) {
   const mes = useMes(mesId)
   const saldos = useSaldosDoMes(mesId)
+  const posicoes = usePosicoesDoMes(mesId)
   const contas = useContas(true) // inclui arquivadas: o histórico do mês continua visível
   const categorias = useCategorias()
 
@@ -36,9 +39,10 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
 
   const contaPorId = useMemo(() => new Map((contas ?? []).map((c) => [c.id, c])), [contas])
 
-  if (!saldos || !contas || !categorias || !mes) return null
+  if (!saldos || !posicoes || !contas || !categorias || !mes) return null
 
-  const total = saldos.reduce((soma, s) => soma + s.valor, 0)
+  const totalContas = saldos.reduce((soma, s) => soma + s.valor, 0)
+  const totalInvestimentos = posicoes.reduce((soma, p) => soma + p.valorAtualTotal, 0)
   const idsNoMes = new Set(saldos.map((s) => s.contaId))
   const disponiveis = contas.filter((c) => !c.arquivada && !idsNoMes.has(c.id))
 
@@ -79,15 +83,16 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
       <header className="pagina-topo">
         <div>
           <h1>{nomeDoMes(mesId)}</h1>
-          <p className="total-contas">
-            <span>Total em contas</span>
-            <strong>{formatarReais(total)}</strong>
-          </p>
-        </div>
-        <div className="acoes">
-          <button className="btn btn-primario" onClick={() => setAdicionando(true)}>
-            Adicionar conta ao mês
-          </button>
+          <div className="totais">
+            <p className="total-contas">
+              <span>Total em contas</span>
+              <strong>{formatarReais(totalContas)}</strong>
+            </p>
+            <p className="total-contas">
+              <span>Total em investimentos</span>
+              <strong>{formatarReais(totalInvestimentos)}</strong>
+            </p>
+          </div>
         </div>
       </header>
 
@@ -114,6 +119,14 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
             if (e.key === 'Enter') e.currentTarget.blur()
           }}
         />
+      </div>
+
+      <div className="bloco-topo">
+        <h2 className="bloco-titulo">Contas</h2>
+        <span className="bloco-total">{formatarReais(totalContas)}</span>
+        <button className="btn btn-primario" onClick={() => setAdicionando(true)}>
+          Adicionar conta ao mês
+        </button>
       </div>
 
       {grupos.length === 0 && (
@@ -179,10 +192,12 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
         )
       })}
 
+      <PosicoesMes mesId={mesId} />
+
       <div className="zona-perigo">
         {confirmandoApagar ? (
           <>
-            <span>Apagar {nomeDoMes(mesId)} e todos os saldos dele?</span>
+            <span>Apagar {nomeDoMes(mesId)} e todos os valores dele?</span>
             <button
               className="btn btn-perigo"
               onClick={() =>
