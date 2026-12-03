@@ -1137,3 +1137,104 @@ select {
 .bloco-topo .btn-fantasma {
   margin-left: auto;
 }
+
+/* ---- Fase 5: resumo do patrimônio ---- */
+.card-patrimonio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1.1rem 2rem;
+  background: linear-gradient(150deg, var(--superficie-2), var(--superficie));
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--ouro);
+  border-radius: var(--raio);
+  padding: 1.1rem 1.3rem;
+  margin: 0.2rem 0 1.4rem;
+}
+
+.patr-principal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.patr-rotulo {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.patr-valor {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 2.3rem;
+  line-height: 1.15;
+  color: var(--ouro-forte);
+  font-variant-numeric: tabular-nums;
+}
+
+.patr-var {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.patr-contra {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.card-patrimonio .totais {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.card-patrimonio .total-contas {
+  margin-top: 0 !important;
+  flex-direction: row;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+}
+
+.card-patrimonio .total-contas span:first-child {
+  flex-basis: 100%;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.card-patrimonio .total-contas strong {
+  font-size: 1.3rem;
+}
+
+.patr-comparativos {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 0.8rem 0 0;
+  border-top: 1px solid var(--borda);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 2rem;
+}
+
+.patr-comparativos li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.cubo-mes .resultado {
+  font-size: 0.82rem;
+}
+
+@media (max-width: 700px) {
+  .card-patrimonio {
+    grid-template-columns: 1fr;
+  }
+  .patr-valor {
+    font-size: 1.9rem;
+  }
+}

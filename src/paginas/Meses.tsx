@@ -1,5 +1,13 @@
 import { useMemo, useState } from 'react'
-import { useMeses, useTodasPosicoes, useTodosSaldos } from '../db'
+import { useMeses } from '../db'
+import ChipVariacao from '../components/ChipVariacao'
+import { useTotaisMeses } from '../hooks/useTotaisMeses'
+import {
+  mesAnteriorExistente,
+  TOTAIS_VAZIOS,
+  variacao,
+  type TotaisMes,
+} from '../utils/patrimonio'
 import Gaveta from '../components/Gaveta'
 import { formatarReais } from '../utils/dinheiro'
 import { mesAtual, nomeCurtoDoMes, nomeDoMes, proximoMes } from '../utils/meses'
@@ -8,31 +16,11 @@ import MesPainel from './MesPainel'
 
 export default function Meses() {
   const meses = useMeses()
-  const saldos = useTodosSaldos()
-  const posicoes = useTodasPosicoes()
   const [aberto, setAberto] = useState<string | null>(null)
   const [criando, setCriando] = useState(false)
 
-  // Total (contas + investimentos) e quantidades de cada mês, para a lista.
-  const resumo = useMemo(() => {
-    const mapa = new Map<string, { total: number; contas: number; papeis: number }>()
-    const pegar = (mesId: string) => {
-      const r = mapa.get(mesId) ?? { total: 0, contas: 0, papeis: 0 }
-      mapa.set(mesId, r)
-      return r
-    }
-    for (const s of saldos ?? []) {
-      const r = pegar(s.mesId)
-      r.total += s.valor
-      r.contas += 1
-    }
-    for (const p of posicoes ?? []) {
-      const r = pegar(p.mesId)
-      r.total += p.valorAtualTotal
-      r.papeis += 1
-    }
-    return mapa
-  }, [saldos, posicoes])
+  const resumoGeral = useTotaisMeses()
+  const resumo = resumoGeral?.totais ?? new Map<string, TotaisMes>()
 
   // Meses agrupados por ano, do mais recente para o mais antigo (useMeses já vem do mais recente).
   const anos = useMemo(() => {
@@ -84,20 +72,23 @@ export default function Meses() {
           <h2 className="ano-titulo">{ano}</h2>
           <ul className="cubos-meses">
             {doAno.map((m) => {
-              const r = resumo.get(m.id) ?? { total: 0, contas: 0, papeis: 0 }
+              const t = resumo.get(m.id) ?? TOTAIS_VAZIOS
+              const antId = mesAnteriorExistente(ids, m.id)
+              const v = antId ? variacao(t.patrimonio, (resumo.get(antId) ?? TOTAIS_VAZIOS).patrimonio) : null
               return (
                 <li key={m.id}>
                   <button
                     className="cubo-mes"
                     onClick={() => setAberto(m.id)}
-                    aria-label={`${nomeDoMes(m.id)}, ${formatarReais(r.total)}`}
+                    aria-label={`${nomeDoMes(m.id)}, ${formatarReais(t.patrimonio)}`}
                     title={m.observacao || undefined}
                   >
                     <span className="cubo-nome">{nomeCurtoDoMes(m.id)}</span>
-                    <span className="cubo-total">{formatarReais(r.total)}</span>
+                    <span className="cubo-total">{formatarReais(t.patrimonio)}</span>
+                    {v && <ChipVariacao variacao={v} soPercentual />}
                     <span className="cubo-detalhe">
-                      {r.contas} {r.contas === 1 ? 'conta' : 'contas'} · {r.papeis}{' '}
-                      {r.papeis === 1 ? 'papel' : 'papéis'}
+                      {t.qtdContas} {t.qtdContas === 1 ? 'conta' : 'contas'} · {t.qtdPapeis}{' '}
+                      {t.qtdPapeis === 1 ? 'papel' : 'papéis'}
                     </span>
                     {m.observacao && <span className="cubo-nota" aria-hidden="true" />}
                   </button>

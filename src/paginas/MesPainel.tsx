@@ -24,6 +24,8 @@ import {
   somarResultados,
 } from '../utils/resultado'
 import ChipResultado from '../components/ChipResultado'
+import CardPatrimonio from '../components/CardPatrimonio'
+import { useTotaisMeses } from '../hooks/useTotaisMeses'
 import PapeisDaConta from './PapeisDaConta'
 
 interface Props {
@@ -39,6 +41,7 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
   const categorias = useCategorias()
   const papeis = usePapeis(true)
   const tipos = useTiposPapel()
+  const resumo = useTotaisMeses()
   const todasPosicoes = useTodasPosicoes()
 
   const [adicionando, setAdicionando] = useState(false)
@@ -57,7 +60,6 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
     return null
 
   const totalContas = saldos.reduce((soma, s) => soma + s.valor, 0)
-  const totalInvestimentos = posicoes.reduce((soma, p) => soma + p.valorAtualTotal, 0)
   // Posições do mês separadas por conta (null = papel sem conta ou com conta que não existe mais).
   const papelPorId = new Map(papeis.map((p) => [p.id, p]))
   const posicoesPorConta = new Map<number | null, PosicaoPapel[]>()
@@ -139,18 +141,10 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
       <header className="pagina-topo">
         <div>
           <h1>{nomeDoMes(mesId)}</h1>
-          <div className="totais">
-            <p className="total-contas">
-              <span>Total em contas</span>
-              <strong>{formatarReais(totalContas)}</strong>
-            </p>
-            <p className="total-contas">
-              <span>Total em investimentos</span>
-              <strong>{formatarReais(totalInvestimentos)}</strong>
-            </p>
-          </div>
         </div>
       </header>
+
+      {resumo && <CardPatrimonio mesId={mesId} totais={resumo.totais} ids={resumo.ids} />}
 
       {erro && (
         <p className="erro" role="alert">
