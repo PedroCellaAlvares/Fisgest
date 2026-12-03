@@ -891,3 +891,72 @@ select {
     margin: 0;
   }
 }
+
+/* ---- Agrupar por / conta / dividendos ---- */
+.agrupar {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 0 0.9rem;
+}
+
+.segmentado {
+  display: inline-flex;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.segmentado button {
+  background: transparent;
+  border: 0;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.3rem 0.95rem;
+  cursor: pointer;
+}
+
+.segmentado button.ativo {
+  background: var(--dourado, #e3b04b);
+  color: #1a1305;
+  font-weight: 600;
+}
+
+.segmentado button:focus-visible {
+  outline: 2px solid var(--dourado, #e3b04b);
+  outline-offset: -2px;
+}
+
+.sub {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.selo.aviso {
+  color: #f0c27a;
+  border-color: #6b5530;
+}
+
+.aviso-grupo {
+  margin: 0;
+  padding: 0.6rem 1.1rem 0;
+  color: #f0c27a;
+  font-size: 0.88rem;
+}
+
+.rotulo-caixa {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.linha-medio .destaque {
+  color: var(--dourado, #e3b04b);
+}
+
+.dica-medio strong {
+  color: var(--texto);
+  font-weight: 600;
+}

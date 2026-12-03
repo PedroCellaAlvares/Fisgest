@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { garantirTiposPadrao, usePapeis, useTiposPapel, type Papel, type TipoPapel } from '../db'
+import {
+  garantirTiposPadrao,
+  useContas,
+  usePapeis,
+  useTiposPapel,
+  type Papel,
+  type TipoPapel,
+} from '../db'
 import Gaveta from '../components/Gaveta'
 import FormPapel from './FormPapel'
 import FormTipoPapel from './FormTipoPapel'
@@ -14,13 +21,16 @@ export default function Investimentos() {
   const [painel, setPainel] = useState<Painel>(null)
   const tipos = useTiposPapel()
   const papeis = usePapeis(mostrarArquivados)
+  const contas = useContas(true)
 
   useEffect(() => {
     garantirTiposPadrao()
   }, [])
 
   const fechar = () => setPainel(null)
+  const contaDe = (p: Papel) => contas?.find((c) => c.id === p.contaId)?.nome
   const semTipos = tipos?.length === 0
+  const semContas = contas !== undefined && !contas.some((c) => !c.arquivada)
 
   return (
     <>
@@ -38,14 +48,27 @@ export default function Investimentos() {
           </button>
           <button
             className="btn btn-primario"
-            disabled={semTipos}
-            title={semTipos ? 'Crie um tipo primeiro' : undefined}
+            disabled={semTipos || semContas}
+            title={
+              semTipos
+                ? 'Crie um tipo primeiro'
+                : semContas
+                  ? 'Cadastre uma conta na tela Contas primeiro'
+                  : undefined
+            }
             onClick={() => setPainel({ tipo: 'papel' })}
           >
             Novo papel
           </button>
         </div>
       </header>
+
+      {semContas && !semTipos && (
+        <p className="erro" role="status">
+          Para cadastrar papéis, primeiro cadastre a conta onde eles ficam (sua corretora, por
+          exemplo) na tela Contas.
+        </p>
+      )}
 
       {semTipos && (
         <div className="vazio-grande">
@@ -86,6 +109,11 @@ export default function Investimentos() {
                 {doGrupo.map((papel) => (
                   <li key={papel.id} className={'conta-linha' + (papel.arquivado ? ' arquivada' : '')}>
                     <span className="nome">{papel.codigo}</span>
+                    {contaDe(papel) ? (
+                      <span className="selo">{contaDe(papel)}</span>
+                    ) : (
+                      <span className="selo aviso">Sem conta</span>
+                    )}
                     <span className="selo">
                       {papel.modoValor === 'unitario' ? 'Preço por unidade' : 'Valor total'}
                     </span>
@@ -134,12 +162,13 @@ export default function Investimentos() {
         </Gaveta>
       )}
 
-      {painel?.tipo === 'papel' && tipos && (
+      {painel?.tipo === 'papel' && tipos && contas && (
         <Gaveta titulo={painel.papel ? 'Editar papel' : 'Novo papel'} aoFechar={fechar}>
           <FormPapel
             key={painel.papel?.id ?? 'novo'}
             papel={painel.papel}
             tipos={tipos}
+            contas={contas}
             tipoInicial={painel.tipoId}
             aoConcluir={fechar}
           />

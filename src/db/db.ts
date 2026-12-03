@@ -63,6 +63,12 @@ class BancoPatrimonio extends Dexie {
           await papeis.update(p.id, { tipoId, modoValor: 'unitario', tipo: undefined })
         }
       })
+
+    // Versão 3: cada papel pertence a uma conta (campo "contaId"), com índice para buscar por conta.
+    // Não precisa converter dados: papéis antigos ficam sem conta até o usuário escolher uma.
+    this.version(3).stores({
+      papeis: '++id, codigo, tipoId, contaId',
+    })
   }
 }
 

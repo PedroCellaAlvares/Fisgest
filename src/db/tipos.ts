@@ -32,6 +32,8 @@ export interface Papel {
   codigo: string // ex.: PETR4, Tesouro Selic, BTC
   tipoId: number
   modoValor: ModoValor
+  /** Conta (corretora) onde o papel está. Obrigatória ao criar/editar; papéis antigos podem não ter. */
+  contaId?: number
   arquivado: boolean
 }
 
@@ -52,5 +54,6 @@ export interface PosicaoPapel {
   quantidade: number // pode ser fracionada (ex.: 0.0123 BTC); vale 1 no modo "total"
   precoUnitario?: number // centavos de 1 unidade (pode ter casas extras); só no modo "unitario"
   precoMedio?: number // centavos de 1 unidade pago em média (opcional); só no modo "unitario"; 0 ou vazio = não informado
+  dividendos?: number // centavos recebidos NESTE mês (dividendos, rendimentos, JCP); só no modo "unitario"; não é copiado para o mês seguinte
   valorAtualTotal: number // centavos; no modo "unitario" é quantidade × precoUnitario
 }

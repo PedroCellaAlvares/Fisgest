@@ -21,6 +21,14 @@ export async function editarConta(
   if (dados.nome !== undefined && !dados.nome.trim()) {
     throw new Error('O nome da conta não pode ficar vazio.')
   }
+  if (dados.arquivada === true) {
+    const ativos = (await db.papeis.where('contaId').equals(id).toArray()).filter((p) => !p.arquivado)
+    if (ativos.length > 0) {
+      throw new Error(
+        `Esta conta tem ${ativos.length} papel(is) ativo(s). Arquive ou mude os papéis de conta antes de arquivá-la.`,
+      )
+    }
+  }
   await db.contas.update(id, { ...dados, ...(dados.nome && { nome: dados.nome.trim() }) })
 }
 
@@ -38,6 +46,10 @@ export async function apagarConta(id: number): Promise<void> {
   const usos = await db.saldosConta.where('contaId').equals(id).count()
   if (usos > 0) {
     throw new Error(`Esta conta tem saldo em ${usos} mês(es). Arquive-a para manter o histórico.`)
+  }
+  const papeis = await db.papeis.where('contaId').equals(id).count()
+  if (papeis > 0) {
+    throw new Error(`Esta conta tem ${papeis} papel(is) vinculado(s). Mude os papéis de conta antes de apagá-la.`)
   }
   await db.contas.delete(id)
 }

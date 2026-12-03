@@ -45,7 +45,11 @@ export async function criarMesComCopia(id: string): Promise<{ contas: number; pa
         const posicoesAnt = await db.posicoesPapel.where('mesId').equals(anterior.id).toArray()
         posicoes = posicoesAnt
           .filter((p) => idsPapeis.has(p.papelId))
-          .map((p) => ({ ...p, mesId: id }))
+          .map((p) => {
+            const copia: PosicaoPapel = { ...p, mesId: id }
+            delete copia.dividendos // dividendos são do mês em que caíram; o novo mês começa sem eles
+            return copia
+          })
       } else {
         saldos = contasAtivas.map((c) => ({ mesId: id, contaId: c.id, valor: 0 }))
         posicoes = papeisAtivos.map((p) => ({
@@ -113,6 +117,7 @@ export async function definirPosicaoUnitaria(
   quantidade: number,
   precoUnitario: number,
   precoMedio?: number,
+  dividendos?: number,
 ): Promise<void> {
   if (!Number.isFinite(quantidade) || quantidade < 0) {
     throw new Error('A quantidade deve ser um número maior ou igual a zero.')
@@ -120,6 +125,9 @@ export async function definirPosicaoUnitaria(
   if (!Number.isFinite(precoUnitario)) throw new Error('Preço inválido.')
   if (precoMedio !== undefined && (!Number.isFinite(precoMedio) || precoMedio < 0)) {
     throw new Error('O preço médio deve ser um número maior ou igual a zero.')
+  }
+  if (dividendos !== undefined && (!Number.isInteger(dividendos) || dividendos < 0)) {
+    throw new Error('Os dividendos devem estar em centavos (número inteiro, zero ou mais).')
   }
   const valorAtualTotal = Math.round(quantidade * precoUnitario)
   await db.posicoesPapel.put({
@@ -129,17 +137,18 @@ export async function definirPosicaoUnitaria(
     precoUnitario,
     valorAtualTotal,
     ...(precoMedio !== undefined && { precoMedio }),
+    ...(dividendos !== undefined && dividendos > 0 && { dividendos }),
   })
 }
 
 /**
- * Muda só a quantidade, o preço atual e/ou o preço médio de uma posição "unitaria", mantendo o resto
+ * Muda só a quantidade, o preço atual, o preço médio e/ou os dividendos de uma posição "unitaria", mantendo o resto
  * como está no banco (a leitura e a gravação acontecem juntas, na mesma transação).
  */
 export async function ajustarPosicaoUnitaria(
   mesId: string,
   papelId: number,
-  mudancas: { quantidade?: number; precoUnitario?: number; precoMedio?: number },
+  mudancas: { quantidade?: number; precoUnitario?: number; precoMedio?: number; dividendos?: number },
 ): Promise<void> {
   await db.transaction('rw', db.posicoesPapel, async () => {
     const atual = await db.posicoesPapel.get([mesId, papelId])
@@ -152,6 +161,7 @@ export async function ajustarPosicaoUnitaria(
       quantidade,
       mudancas.precoUnitario ?? precoAtual,
       mudancas.precoMedio ?? atual?.precoMedio, // o preço médio nunca se perde ao editar o resto
+      mudancas.dividendos ?? atual?.dividendos, // nem os dividendos do mês
     )
   })
 }

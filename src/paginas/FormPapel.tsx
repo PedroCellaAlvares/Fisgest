@@ -3,6 +3,7 @@ import {
   apagarPapel,
   criarPapel,
   editarPapel,
+  type Conta,
   type ModoValor,
   type Papel,
   type TipoPapel,
@@ -11,6 +12,7 @@ import {
 interface Props {
   papel?: Papel // se vier, estamos editando
   tipos: TipoPapel[]
+  contas: Conta[]
   tipoInicial?: number
   aoConcluir: () => void
 }
@@ -28,14 +30,18 @@ const MODOS: { valor: ModoValor; titulo: string; texto: string }[] = [
   },
 ]
 
-export default function FormPapel({ papel, tipos, tipoInicial, aoConcluir }: Props) {
+export default function FormPapel({ papel, tipos, contas, tipoInicial, aoConcluir }: Props) {
   const [codigo, setCodigo] = useState(papel?.codigo ?? '')
   const [tipoId, setTipoId] = useState<number | ''>(
     papel?.tipoId ?? tipoInicial ?? tipos[0]?.id ?? '',
   )
+  const [contaId, setContaId] = useState<number | ''>(papel?.contaId ?? '')
   const [modo, setModo] = useState<ModoValor>(papel?.modoValor ?? 'unitario')
   const [erro, setErro] = useState('')
   const [confirmando, setConfirmando] = useState(false)
+
+  // Contas ativas, mais a conta atual do papel (mesmo que já arquivada), para não "sumir" da lista.
+  const contasDisponiveis = contas.filter((c) => !c.arquivada || c.id === papel?.contaId)
 
   async function executar(acao: () => Promise<unknown>) {
     setErro('')
@@ -54,10 +60,14 @@ export default function FormPapel({ papel, tipos, tipoInicial, aoConcluir }: Pro
       setErro('Escolha um tipo para o papel.')
       return
     }
+    if (contaId === '') {
+      setErro('Escolha a conta onde este papel está.')
+      return
+    }
     executar(() =>
       papel
-        ? editarPapel(papel.id, { codigo, tipoId, modoValor: modo })
-        : criarPapel(codigo, tipoId, modo),
+        ? editarPapel(papel.id, { codigo, tipoId, modoValor: modo, contaId })
+        : criarPapel(codigo, tipoId, modo, contaId),
     )
   }
 
@@ -95,6 +105,34 @@ export default function FormPapel({ papel, tipos, tipoInicial, aoConcluir }: Pro
         </select>
       </div>
 
+      <div className="campo">
+        <label htmlFor="papel-conta">Conta</label>
+        <select
+          id="papel-conta"
+          value={contaId}
+          onChange={(e) => setContaId(e.target.value ? Number(e.target.value) : '')}
+        >
+          <option value="" disabled>
+            Escolha a conta…
+          </option>
+          {contasDisponiveis.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+              {c.arquivada ? ' (arquivada)' : ''}
+            </option>
+          ))}
+        </select>
+        {contasDisponiveis.length === 0 ? (
+          <p className="dica">
+            Você ainda não tem contas. Cadastre sua corretora ou banco na tela Contas e volte aqui.
+          </p>
+        ) : papel && papel.contaId === undefined ? (
+          <p className="dica">Este papel ainda não tem conta. Escolha onde ele está guardado.</p>
+        ) : (
+          <p className="dica">A corretora ou o banco onde este papel está guardado.</p>
+        )}
+      </div>
+
       <div className="campo" role="radiogroup" aria-label="Como informar o valor">
         <span className="rotulo">Como informar o valor a cada mês</span>
         {MODOS.map((m) => (
@@ -117,7 +155,7 @@ export default function FormPapel({ papel, tipos, tipoInicial, aoConcluir }: Pro
       </div>
 
       <div className="form-rodape">
-        <button type="submit" className="btn btn-primario">
+        <button type="submit" className="btn btn-primario" disabled={contasDisponiveis.length === 0}>
           Salvar
         </button>
         <button type="button" className="btn" onClick={aoConcluir}>

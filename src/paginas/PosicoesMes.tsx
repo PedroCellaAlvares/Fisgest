@@ -4,9 +4,12 @@ import {
   definirPosicaoTotal,
   definirPosicaoUnitaria,
   removerPosicao,
+  useCategorias,
+  useContas,
   usePapeis,
   usePosicoesDoMes,
   useTiposPapel,
+  useTodasPosicoes,
   type Papel,
   type PosicaoPapel,
 } from '../db'
@@ -14,8 +17,13 @@ import CampoDinheiro from '../components/CampoDinheiro'
 import ChipResultado from '../components/ChipResultado'
 import CampoNumerico from '../components/CampoNumerico'
 import Gaveta from '../components/Gaveta'
-import { formatarReais } from '../utils/dinheiro'
-import { resultadoDaPosicao, somarResultados } from '../utils/resultado'
+import { centavosParaTexto, formatarReais, textoParaCentavos } from '../utils/dinheiro'
+import {
+  dividendosAcumulados,
+  precoMedioAjustado,
+  resultadoDaPosicao,
+  somarResultados,
+} from '../utils/resultado'
 import {
   formatarPreco,
   formatarQuantidade,
@@ -32,12 +40,34 @@ function precoDe(pos: PosicaoPapel): number {
   return pos.precoUnitario ?? (pos.quantidade > 0 ? pos.valorAtualTotal / pos.quantidade : 0)
 }
 
+type Agrupar = 'tipo' | 'conta'
+const CHAVE_AGRUPAR = 'painel:agruparInvestimentos'
+const COR_SEM_CONTA = '#7d8b99'
+
+function lerAgrupar(): Agrupar {
+  try {
+    return localStorage.getItem(CHAVE_AGRUPAR) === 'conta' ? 'conta' : 'tipo'
+  } catch {
+    return 'tipo'
+  }
+}
+
+/** Leitura de dividendos: não aceita valor negativo. */
+function lerDividendos(texto: string): number | null {
+  const c = textoParaCentavos(texto)
+  return c === null || c < 0 ? null : c
+}
+
 /** Bloco "Investimentos" do painel do mês: papéis do mês, agrupados por tipo, com subtotais. */
 export default function PosicoesMes({ mesId }: Props) {
   const posicoes = usePosicoesDoMes(mesId)
   const papeis = usePapeis(true) // inclui arquivados: o histórico do mês continua visível
   const tipos = useTiposPapel()
+  const contas = useContas(true)
+  const categorias = useCategorias()
+  const todasPosicoes = useTodasPosicoes()
 
+  const [agrupar, setAgrupar] = useState<Agrupar>(lerAgrupar)
   const [adicionando, setAdicionando] = useState(false)
   const [tirando, setTirando] = useState<number | null>(null)
   const [salvo, setSalvo] = useState<number | null>(null)
@@ -48,13 +78,35 @@ export default function PosicoesMes({ mesId }: Props) {
 
   const papelPorId = useMemo(() => new Map((papeis ?? []).map((p) => [p.id, p])), [papeis])
 
-  if (!posicoes || !papeis || !tipos) return null
+  if (!posicoes || !papeis || !tipos || !contas || !categorias || !todasPosicoes) return null
+
+  const tipoPorId = new Map(tipos.map((t) => [t.id, t]))
+  const contaPorId = new Map(contas.map((c) => [c.id, c]))
+  const corDaConta = (contaId: number) =>
+    categorias.find((k) => k.id === contaPorId.get(contaId)?.categoriaId)?.cor ?? COR_SEM_CONTA
+
+  function escolherAgrupar(a: Agrupar) {
+    setAgrupar(a)
+    try {
+      localStorage.setItem(CHAVE_AGRUPAR, a)
+    } catch {
+      /* sem armazenamento: vale só nesta visita */
+    }
+  }
+
+  /** Dividendos recebidos pelo papel até o mês que está na tela. */
+  const acumuladoDe = (papelId: number) =>
+    dividendosAcumulados(
+      todasPosicoes.filter((p) => p.papelId === papelId),
+      mesId,
+    )
+  const resultadoDe = (pos: PosicaoPapel) => resultadoDaPosicao(pos, acumuladoDe(pos.papelId))
 
   const total = posicoes.reduce((soma, p) => soma + p.valorAtualTotal, 0)
   const resultadoBloco = somarResultados(
     posicoes
       .filter((p) => papelPorId.get(p.papelId)?.modoValor === 'unitario')
-      .map(resultadoDaPosicao),
+      .map(resultadoDe),
   )
   const idsNoMes = new Set(posicoes.map((p) => p.papelId))
   const disponiveis = papeis.filter((p) => !p.arquivado && !idsNoMes.has(p.id))
@@ -79,15 +131,49 @@ export default function PosicoesMes({ mesId }: Props) {
       : definirPosicaoTotal(mesId, papel.id, 0)
   }
 
-  const grupos = tipos
-    .map((tipo) => ({
-      tipo,
-      linhas: posicoes
-        .map((pos) => ({ pos, papel: papelPorId.get(pos.papelId) }))
-        .filter((l) => l.papel?.tipoId === tipo.id)
-        .sort((a, b) => a.papel!.codigo.localeCompare(b.papel!.codigo, 'pt-BR')),
-    }))
-    .filter((g) => g.linhas.length > 0)
+  const linhasTodas = posicoes
+    .map((pos) => ({ pos, papel: papelPorId.get(pos.papelId) }))
+    .filter((l): l is { pos: PosicaoPapel; papel: Papel } => l.papel !== undefined)
+    .sort((a, b) => a.papel.codigo.localeCompare(b.papel.codigo, 'pt-BR'))
+
+  interface Grupo {
+    chave: string
+    nome: string
+    cor: string
+    aviso?: string
+    linhas: typeof linhasTodas
+  }
+
+  const grupos: Grupo[] =
+    agrupar === 'tipo'
+      ? tipos
+          .map((t) => ({
+            chave: `t${t.id}`,
+            nome: t.nome,
+            cor: t.cor,
+            linhas: linhasTodas.filter((l) => l.papel.tipoId === t.id),
+          }))
+          .filter((g) => g.linhas.length > 0)
+      : [
+          ...contas
+            .map((c) => ({
+              chave: `c${c.id}`,
+              nome: c.nome,
+              cor: corDaConta(c.id),
+              linhas: linhasTodas.filter((l) => l.papel.contaId === c.id),
+            }))
+            .filter((g) => g.linhas.length > 0)
+            .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+          {
+            chave: 'sem',
+            nome: 'Sem conta',
+            cor: COR_SEM_CONTA,
+            aviso: 'Edite o papel em Investimentos para escolher a conta.',
+            linhas: linhasTodas.filter(
+              (l) => l.papel.contaId === undefined || !contaPorId.has(l.papel.contaId),
+            ),
+          },
+        ].filter((g) => g.linhas.length > 0)
 
   return (
     <>
@@ -101,6 +187,25 @@ export default function PosicoesMes({ mesId }: Props) {
           Adicionar papel ao mês
         </button>
       </div>
+
+      {posicoes.length > 0 && (
+        <div className="agrupar" role="group" aria-label="Agrupar investimentos por">
+          <span className="rotulo-medio">Agrupar por</span>
+          <div className="segmentado">
+            {(['tipo', 'conta'] as const).map((a) => (
+              <button
+                key={a}
+                type="button"
+                className={agrupar === a ? 'ativo' : ''}
+                aria-pressed={agrupar === a}
+                onClick={() => escolherAgrupar(a)}
+              >
+                {a === 'tipo' ? 'Tipo' : 'Conta'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {erro && (
         <p className="erro" role="alert">
@@ -121,36 +226,47 @@ export default function PosicoesMes({ mesId }: Props) {
         </div>
       )}
 
-      {grupos.map(({ tipo, linhas }) => {
+      {grupos.map(({ chave, nome, cor, aviso, linhas }) => {
         const subtotal = linhas.reduce((soma, l) => soma + l.pos.valorAtualTotal, 0)
-        const resultadoTipo = somarResultados(
-          linhas.filter((l) => l.papel!.modoValor === 'unitario').map((l) => resultadoDaPosicao(l.pos)),
+        const resultadoGrupo = somarResultados(
+          linhas.filter((l) => l.papel.modoValor === 'unitario').map((l) => resultadoDe(l.pos)),
         )
         return (
-          <section key={tipo.id} className="secao" style={{ ['--cor' as string]: tipo.cor }}>
+          <section key={chave} className="secao" style={{ ['--cor' as string]: cor }}>
             <div className="secao-topo">
-              <h2>{tipo.nome}</h2>
-              {resultadoTipo && <ChipResultado resultado={resultadoTipo} />}
+              <h2>{nome}</h2>
+              {resultadoGrupo && <ChipResultado resultado={resultadoGrupo} />}
               <span className="subtotal">{formatarReais(subtotal)}</span>
             </div>
+            {aviso && <p className="aviso-grupo">{aviso}</p>}
             <ul className="lista-contas">
-              {linhas.map(({ pos, papel }) => (
+              {linhas.map(({ pos, papel: papelLinha }) => {
+                const papel = papelLinha
+                const subRotulo =
+                  agrupar === 'tipo'
+                    ? contaPorId.get(papel.contaId ?? -1)?.nome
+                    : tipoPorId.get(papel.tipoId)?.nome
+                const acumulado = acumuladoDe(pos.papelId)
+                const ajustado = precoMedioAjustado(pos, acumulado)
+                const res = resultadoDe(pos)
+                return (
                 <li key={pos.papelId} className="conta-linha posicao">
                   <span className="nome">
-                    {papel!.codigo}
-                    {papel!.arquivado && <span className="selo">Arquivado</span>}
+                    {papel.codigo}
+                    {subRotulo && <small className="sub">{subRotulo}</small>}
+                    {papel.arquivado && <span className="selo">Arquivado</span>}
                   </span>
                   <span className="salvo" aria-live="polite">
                     {salvo === pos.papelId ? 'Salvo ✓' : ''}
                   </span>
 
-                  {papel!.modoValor === 'unitario' ? (
+                  {papel.modoValor === 'unitario' ? (
                     <div className="campos-posicao">
                       <CampoNumerico
                         key={`q:${pos.quantidade}`}
                         estreito
                         valor={pos.quantidade}
-                        rotulo={`Quantidade de ${papel!.codigo}`}
+                        rotulo={`Quantidade de ${papel.codigo}`}
                         formatar={formatarQuantidade}
                         ler={textoParaQuantidade}
                         aoSalvar={(q) =>
@@ -167,7 +283,7 @@ export default function PosicoesMes({ mesId }: Props) {
                         key={`p:${precoDe(pos)}`}
                         valor={precoDe(pos)}
                         prefixo="R$"
-                        rotulo={`Preço de 1 unidade de ${papel!.codigo}`}
+                        rotulo={`Preço de 1 unidade de ${papel.codigo}`}
                         formatar={formatarPreco}
                         ler={textoParaPreco}
                         aoSalvar={(preco) =>
@@ -188,7 +304,7 @@ export default function PosicoesMes({ mesId }: Props) {
                       <CampoDinheiro
                         key={`t:${pos.valorAtualTotal}`}
                         valor={pos.valorAtualTotal}
-                        rotulo={`Valor total de ${papel!.codigo}`}
+                        rotulo={`Valor total de ${papel.codigo}`}
                         aoSalvar={(c) =>
                           executar(() => definirPosicaoTotal(mesId, pos.papelId, c), pos.papelId)
                         }
@@ -196,7 +312,7 @@ export default function PosicoesMes({ mesId }: Props) {
                     </div>
                   )}
 
-                  {papel!.modoValor === 'unitario' && (
+                  {papel.modoValor === 'unitario' && (
                     <div className="linha-medio">
                       <span className="rotulo-medio">Preço médio</span>
                       <CampoNumerico
@@ -205,7 +321,7 @@ export default function PosicoesMes({ mesId }: Props) {
                         prefixo="R$"
                         placeholder="Opcional"
                         vazioSeZero
-                        rotulo={`Preço médio de ${papel!.codigo}`}
+                        rotulo={`Preço médio de ${papel.codigo}`}
                         formatar={formatarPreco}
                         ler={textoParaPreco}
                         aoSalvar={(m) =>
@@ -215,10 +331,45 @@ export default function PosicoesMes({ mesId }: Props) {
                           )
                         }
                       />
-                      {resultadoDaPosicao(pos) ? (
-                        <ChipResultado resultado={resultadoDaPosicao(pos)!} />
+                      {res ? (
+                        <ChipResultado resultado={res} />
                       ) : (
                         <span className="dica-medio">Informe o preço médio para ver o resultado.</span>
+                      )}
+                    </div>
+                  )}
+
+                  {papel.modoValor === 'unitario' && (
+                    <div className="linha-medio">
+                      <span className="rotulo-medio">Dividendos do mês</span>
+                      <CampoNumerico
+                        key={`d:${pos.dividendos ?? 0}`}
+                        valor={pos.dividendos ?? 0}
+                        prefixo="R$"
+                        placeholder="0,00"
+                        vazioSeZero
+                        rotulo={`Dividendos recebidos no mês de ${papel.codigo}`}
+                        formatar={centavosParaTexto}
+                        ler={lerDividendos}
+                        aoSalvar={(d) =>
+                          executar(
+                            () => ajustarPosicaoUnitaria(mesId, pos.papelId, { dividendos: d }),
+                            pos.papelId,
+                          )
+                        }
+                      />
+                      {acumulado > 0 && (
+                        <span className="dica-medio">
+                          Acumulado até aqui: <strong>{formatarReais(acumulado)}</strong>
+                          {ajustado !== null && (
+                            <>
+                              {' · '}Preço médio ajustado:{' '}
+                              <strong>
+                                {ajustado > 0 ? 'R$ ' + formatarPreco(ajustado) : 'R$ 0 (já se pagou)'}
+                              </strong>
+                            </>
+                          )}
+                        </span>
                       )}
                     </div>
                   )}
@@ -236,14 +387,15 @@ export default function PosicoesMes({ mesId }: Props) {
                   ) : (
                     <button
                       className="btn btn-fantasma"
-                      aria-label={`Tirar ${papel!.codigo} deste mês`}
+                      aria-label={`Tirar ${papel.codigo} deste mês`}
                       onClick={() => setTirando(pos.papelId)}
                     >
                       Tirar
                     </button>
                   )}
                 </li>
-              ))}
+                )
+              })}
             </ul>
           </section>
         )
@@ -259,13 +411,14 @@ export default function PosicoesMes({ mesId }: Props) {
           ) : (
             <ul className="lista-disponiveis">
               {disponiveis.map((p) => {
-                const tipo = tipos.find((t) => t.id === p.tipoId)
+                const tipo = tipoPorId.get(p.tipoId)
+                const nomeConta = contaPorId.get(p.contaId ?? -1)?.nome
                 return (
                   <li key={p.id} style={{ ['--cor' as string]: tipo?.cor }}>
                     <span className="bolinha" aria-hidden="true" />
                     <span className="nome">
                       {p.codigo}
-                      <small>{tipo?.nome}</small>
+                      <small>{[tipo?.nome, nomeConta ?? 'sem conta'].join(' · ')}</small>
                     </span>
                     <button className="btn" onClick={() => executar(() => adicionarAoMes(p))}>
                       Adicionar

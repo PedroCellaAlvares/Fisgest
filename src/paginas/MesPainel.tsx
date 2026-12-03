@@ -7,6 +7,7 @@ import {
   useCategorias,
   useContas,
   useMes,
+  usePapeis,
   usePosicoesDoMes,
   useSaldosDoMes,
 } from '../db'
@@ -27,6 +28,7 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
   const posicoes = usePosicoesDoMes(mesId)
   const contas = useContas(true) // inclui arquivadas: o histórico do mês continua visível
   const categorias = useCategorias()
+  const papeis = usePapeis(true)
 
   const [adicionando, setAdicionando] = useState(false)
   const [confirmandoApagar, setConfirmandoApagar] = useState(false)
@@ -39,10 +41,18 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
 
   const contaPorId = useMemo(() => new Map((contas ?? []).map((c) => [c.id, c])), [contas])
 
-  if (!saldos || !posicoes || !contas || !categorias || !mes) return null
+  if (!saldos || !posicoes || !contas || !categorias || !papeis || !mes) return null
 
   const totalContas = saldos.reduce((soma, s) => soma + s.valor, 0)
   const totalInvestimentos = posicoes.reduce((soma, p) => soma + p.valorAtualTotal, 0)
+  // Quanto há em papéis vinculados a cada conta neste mês (a conta mostra: caixa + investimentos).
+  const investimentosPorConta = new Map<number, number>()
+  for (const pos of posicoes) {
+    const contaId = papeis.find((p) => p.id === pos.papelId)?.contaId
+    if (contaId !== undefined) {
+      investimentosPorConta.set(contaId, (investimentosPorConta.get(contaId) ?? 0) + pos.valorAtualTotal)
+    }
+  }
   const idsNoMes = new Set(saldos.map((s) => s.contaId))
   const disponiveis = contas.filter((c) => !c.arquivada && !idsNoMes.has(c.id))
 
@@ -151,8 +161,13 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
               <span className="subtotal">{formatarReais(subtotal)}</span>
             </div>
             <ul className="lista-contas">
-              {linhas.map(({ saldo, conta }) => (
-                <li key={saldo.contaId} className="conta-linha">
+              {linhas.map(({ saldo, conta }) => {
+                const emPapeis = investimentosPorConta.get(saldo.contaId)
+                return (
+                <li
+                  key={saldo.contaId}
+                  className={'conta-linha' + (emPapeis !== undefined ? ' posicao' : '')}
+                >
                   <span className="nome">
                     {conta!.nome}
                     {conta!.arquivada && <span className="selo">Arquivada</span>}
@@ -160,6 +175,7 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
                   <span className="salvo" aria-live="polite">
                     {salvo === saldo.contaId ? 'Salvo ✓' : ''}
                   </span>
+                  {emPapeis !== undefined && <span className="rotulo-caixa">Caixa</span>}
                   <CampoDinheiro
                     key={`${saldo.contaId}:${saldo.valor}`}
                     valor={saldo.valor}
@@ -185,8 +201,17 @@ export default function MesPainel({ mesId, aoVoltar }: Props) {
                       Tirar
                     </button>
                   )}
+                  {emPapeis !== undefined && (
+                    <div className="linha-medio">
+                      <span className="rotulo-medio">Em investimentos</span>
+                      <strong>{formatarReais(emPapeis)}</strong>
+                      <span className="rotulo-medio">· Total da conta</span>
+                      <strong className="destaque">{formatarReais(saldo.valor + emPapeis)}</strong>
+                    </div>
+                  )}
                 </li>
-              ))}
+                )
+              })}
             </ul>
           </section>
         )
