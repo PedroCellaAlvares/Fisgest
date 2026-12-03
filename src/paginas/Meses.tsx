@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMeses, useTodasPosicoes, useTodosSaldos } from '../db'
 import Gaveta from '../components/Gaveta'
 import { formatarReais } from '../utils/dinheiro'
-import { mesAtual, nomeDoMes, proximoMes } from '../utils/meses'
+import { mesAtual, nomeCurtoDoMes, nomeDoMes, proximoMes } from '../utils/meses'
 import FormNovoMes from './FormNovoMes'
 import MesPainel from './MesPainel'
 
@@ -33,6 +33,16 @@ export default function Meses() {
     }
     return mapa
   }, [saldos, posicoes])
+
+  // Meses agrupados por ano, do mais recente para o mais antigo (useMeses já vem do mais recente).
+  const anos = useMemo(() => {
+    const mapa = new Map<string, NonNullable<typeof meses>>()
+    for (const m of meses ?? []) {
+      const ano = m.id.slice(0, 4)
+      mapa.set(ano, [...(mapa.get(ano) ?? []), m])
+    }
+    return [...mapa.entries()]
+  }, [meses])
 
   if (aberto) return <MesPainel mesId={aberto} aoVoltar={() => setAberto(null)} />
 
@@ -69,30 +79,34 @@ export default function Meses() {
         </div>
       )}
 
-      {meses && meses.length > 0 && (
-        <ul className="lista-meses">
-          {meses.map((m) => {
-            const r = resumo.get(m.id) ?? { total: 0, contas: 0, papeis: 0 }
-            return (
-              <li key={m.id}>
-                <button className="linha-mes" onClick={() => setAberto(m.id)}>
-                  <span className="mes-nome">
-                    {nomeDoMes(m.id)}
-                    {m.observacao && <small>{m.observacao}</small>}
-                  </span>
-                  <span className="contagem">
-                    {r.contas} {r.contas === 1 ? 'conta' : 'contas'} · {r.papeis}{' '}
-                    {r.papeis === 1 ? 'papel' : 'papéis'}
-                  </span>
-                  <span className="mes-total" title="Contas + investimentos">
-                    {formatarReais(r.total)}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      {anos.map(([ano, doAno]) => (
+        <section key={ano} className="ano">
+          <h2 className="ano-titulo">{ano}</h2>
+          <ul className="cubos-meses">
+            {doAno.map((m) => {
+              const r = resumo.get(m.id) ?? { total: 0, contas: 0, papeis: 0 }
+              return (
+                <li key={m.id}>
+                  <button
+                    className="cubo-mes"
+                    onClick={() => setAberto(m.id)}
+                    aria-label={`${nomeDoMes(m.id)}, ${formatarReais(r.total)}`}
+                    title={m.observacao || undefined}
+                  >
+                    <span className="cubo-nome">{nomeCurtoDoMes(m.id)}</span>
+                    <span className="cubo-total">{formatarReais(r.total)}</span>
+                    <span className="cubo-detalhe">
+                      {r.contas} {r.contas === 1 ? 'conta' : 'contas'} · {r.papeis}{' '}
+                      {r.papeis === 1 ? 'papel' : 'papéis'}
+                    </span>
+                    {m.observacao && <span className="cubo-nota" aria-hidden="true" />}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
 
       {criando && (
         <Gaveta titulo="Novo mês" aoFechar={() => setCriando(false)}>

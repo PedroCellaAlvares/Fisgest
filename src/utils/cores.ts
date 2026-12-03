@@ -1,4 +1,4 @@
-// Paleta de cores das categorias (todas legíveis sobre fundo escuro).
+// Paleta de cores das categorias (18 tons, todos legíveis sobre fundo escuro).
 export const PALETA = [
   { nome: 'Dourado', hex: '#e3b04b' },
   { nome: 'Verde', hex: '#5eb88c' },
@@ -10,4 +10,12 @@ export const PALETA = [
   { nome: 'Lima', hex: '#a3be5c' },
   { nome: 'Lilás', hex: '#c58fd9' },
   { nome: 'Cinza', hex: '#8b9bb0' },
+  { nome: 'Vermelho', hex: '#ef5b5b' },
+  { nome: 'Amarelo', hex: '#f5d84a' },
+  { nome: 'Ciano', hex: '#3fd5f0' },
+  { nome: 'Magenta', hex: '#e04fc0' },
+  { nome: 'Esmeralda', hex: '#2fbf71' },
+  { nome: 'Índigo', hex: '#6f7cf5' },
+  { nome: 'Coral', hex: '#ff7f6e' },
+  { nome: 'Menta', hex: '#8fe3c0' },
 ] as const

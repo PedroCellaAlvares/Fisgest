@@ -35,3 +35,9 @@ export function nomeDoMes(id: string): string {
   const [ano, mes] = id.split('-').map(Number)
   return `${NOMES_MES[mes - 1]} de ${ano}`
 }
+
+/** "2026-11" -> "Novembro" (o ano aparece no título do grupo) */
+export function nomeCurtoDoMes(id: string): string {
+  const [, mes] = id.split('-').map(Number)
+  return NOMES_MES[mes - 1]
+}
