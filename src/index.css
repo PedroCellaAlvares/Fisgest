@@ -1238,3 +1238,252 @@ select {
     font-size: 1.9rem;
   }
 }
+
+/* ---- Fase 6: evolução ---- */
+.painel-grafico {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 1.1rem 1.2rem 1.2rem;
+  margin-bottom: 1.4rem;
+}
+
+.grafico-controles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.2rem;
+  margin-bottom: 0.9rem;
+}
+
+.grafico-titulo {
+  font-size: 1.1rem;
+}
+
+.legenda-grafico {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip-serie {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: transparent;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  padding: 0.28rem 0.8rem;
+  color: var(--texto-suave);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.chip-serie .bolinha {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid var(--cor);
+  background: transparent;
+}
+
+.chip-serie.ligada {
+  color: var(--texto);
+  border-color: var(--cor);
+}
+
+.chip-serie.ligada .bolinha {
+  background: var(--cor);
+}
+
+.grafico-area {
+  height: 340px;
+}
+
+.dica-grafico {
+  background: #0b1520;
+  border: 1px solid #4a6a88;
+  border-radius: 8px;
+  padding: 0.65rem 0.8rem;
+  min-width: 14rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.dica-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.dica-linha b {
+  margin-left: auto;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.dica-linha .bolinha {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+.dica-var {
+  border-top: 1px solid var(--borda);
+  padding-top: 0.4rem;
+  justify-content: space-between;
+}
+
+.tabela-grafico {
+  margin-top: 0.9rem;
+}
+
+.tabela-grafico summary {
+  cursor: pointer;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.tabela-rolagem {
+  max-height: 20rem;
+  overflow: auto;
+  margin-top: 0.6rem;
+}
+
+.tabela-grafico table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela-grafico th,
+.tabela-grafico td {
+  text-align: right;
+  padding: 0.4rem 0.7rem;
+  border-top: 1px solid var(--borda);
+  white-space: nowrap;
+}
+
+.tabela-grafico thead th {
+  color: var(--texto-suave);
+  font-weight: 500;
+  position: sticky;
+  top: 0;
+  background: var(--superficie);
+}
+
+.tabela-grafico th:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+
+.seletor-mes {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.seletor-mes select {
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem;
+}
+
+.pizza-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  gap: 1.5rem 2.5rem;
+  align-items: center;
+}
+
+.pizza-area {
+  position: relative;
+  height: 18rem;
+}
+
+.pizza-centro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pizza-centro span {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.pizza-centro strong {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.1rem;
+  color: var(--ouro-forte);
+}
+
+.pizza-legenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pizza-legenda li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--borda);
+}
+
+.pizza-legenda li:first-child {
+  border-top: 0;
+}
+
+.pizza-legenda .bolinha {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--cor);
+  flex: 0 0 auto;
+}
+
+.pizza-legenda .nome {
+  flex: 1;
+}
+
+.pizza-legenda .valor {
+  font-variant-numeric: tabular-nums;
+}
+
+.pizza-legenda .pct {
+  min-width: 4.5rem;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ouro-forte);
+}
+
+@media (max-width: 700px) {
+  .grafico-area {
+    height: 260px;
+  }
+  .pizza-layout {
+    grid-template-columns: 1fr;
+  }
+  .pizza-area {
+    height: 15rem;
+  }
+}
+
+/* Evita que tabelas e gráficos larguem a página no celular */
+.conteudo,
+.painel-grafico {
+  min-width: 0;
+  max-width: 100%;
+}

@@ -1,20 +1,15 @@
 import { useState } from 'react'
 import Contas from './paginas/Contas'
+import Evolucao from './paginas/Evolucao'
 import Investimentos from './paginas/Investimentos'
 import Meses from './paginas/Meses'
 
-// Telas do menu lateral. As que ainda não existem mostram um aviso.
-const TELAS = [
-  { nome: 'Meses', fase: 3 },
-  { nome: 'Contas', fase: 2 },
-  { nome: 'Investimentos', fase: 4 },
-  { nome: 'Evolução', fase: 6 },
-] as const
-type Nome = (typeof TELAS)[number]['nome']
+// Telas do menu lateral.
+const TELAS = ['Meses', 'Contas', 'Investimentos', 'Evolução'] as const
+type Nome = (typeof TELAS)[number]
 
 function App() {
   const [tela, setTela] = useState<Nome>('Meses')
-  const atual = TELAS.find((t) => t.nome === tela)!
 
   return (
     <div className="app">
@@ -25,12 +20,12 @@ function App() {
         </div>
         {TELAS.map((t) => (
           <button
-            key={t.nome}
-            className={'menu-item' + (t.nome === tela ? ' ativo' : '')}
-            aria-current={t.nome === tela ? 'page' : undefined}
-            onClick={() => setTela(t.nome)}
+            key={t}
+            className={'menu-item' + (t === tela ? ' ativo' : '')}
+            aria-current={t === tela ? 'page' : undefined}
+            onClick={() => setTela(t)}
           >
-            {t.nome}
+            {t}
           </button>
         ))}
       </nav>
@@ -42,10 +37,7 @@ function App() {
         ) : tela === 'Investimentos' ? (
           <Investimentos />
         ) : (
-          <div className="vazio-grande">
-            <h2>{atual.nome}</h2>
-            <p>Esta tela chega na Fase {atual.fase} do plano.</p>
-          </div>
+          <Evolucao />
         )}
       </main>
     </div>
