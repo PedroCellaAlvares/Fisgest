@@ -1261,41 +1261,10 @@ select {
   font-size: 1.1rem;
 }
 
-.legenda-grafico {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
 
-.chip-serie {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  background: transparent;
-  border: 1px solid var(--borda);
-  border-radius: 999px;
-  padding: 0.28rem 0.8rem;
-  color: var(--texto-suave);
-  cursor: pointer;
-  font-size: 0.9rem;
-}
 
-.chip-serie .bolinha {
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  border: 2px solid var(--cor);
-  background: transparent;
-}
 
-.chip-serie.ligada {
-  color: var(--texto);
-  border-color: var(--cor);
-}
 
-.chip-serie.ligada .bolinha {
-  background: var(--cor);
-}
 
 .grafico-area {
   height: 340px;
@@ -1487,3 +1456,46 @@ select {
   min-width: 0;
   max-width: 100%;
 }
+
+
+.ano-destaque {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+}
+
+.ano-pct {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 2.6rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ano-pct.ganho {
+  color: var(--ganho);
+}
+
+.ano-pct.perda {
+  color: var(--perda);
+}
+
+.ano-pct.neutro {
+  color: var(--texto-suave);
+}
+
+.ano-valor {
+  color: var(--texto-suave);
+}
+
+.ano-detalhe {
+  margin: 0.4rem 0 0.7rem;
+  color: var(--texto-suave);
+}
+
+.ano-detalhe b {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+

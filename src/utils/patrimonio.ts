@@ -76,3 +76,16 @@ export function mesmoMesAnoAnterior(ids: string[], mesId: string): string | null
   const alvo = `${Number(ano) - 1}-${mes}`
   return ids.includes(alvo) ? alvo : null
 }
+
+/**
+ * Mês de partida para medir a evolução no ano: o último mês registrado do ano anterior
+ * (normalmente dezembro). Se não houver, o primeiro mês registrado do próprio ano, desde que
+ * seja anterior ao mês visto. Devolve null quando não há com o que comparar.
+ */
+export function baseDoAno(ids: string[], mesId: string): string | null {
+  const ano = mesId.slice(0, 4)
+  const doAnoAnterior = ids.filter((id) => id.slice(0, 4) < ano).sort()
+  if (doAnoAnterior.length > 0) return doAnoAnterior[doAnoAnterior.length - 1]
+  const primeiroDoAno = ids.filter((id) => id.slice(0, 4) === ano).sort()[0]
+  return primeiroDoAno && primeiroDoAno < mesId ? primeiroDoAno : null
+}

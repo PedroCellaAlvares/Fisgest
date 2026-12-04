@@ -18,24 +18,19 @@ import { formatarReais } from '../utils/dinheiro'
 import {
   distribuicaoDoMes,
   pontosEvolucao,
+  resumoDoPeriodo,
   type Periodo,
   type PontoEvolucao,
 } from '../utils/evolucao'
-import { formatarPercentual } from '../utils/resultado'
+import { classeGanho, formatarGanho, formatarPercentual } from '../utils/resultado'
 import { nomeDoMes } from '../utils/meses'
 
-type Serie = 'patrimonio' | 'contas' | 'investimentos'
-
-const SERIES: { chave: Serie; nome: string; cor: string; largura: number }[] = [
-  { chave: 'patrimonio', nome: 'Patrimônio', cor: '#e3b04b', largura: 3 },
-  { chave: 'contas', nome: 'Contas', cor: '#5aa9e6', largura: 2 },
-  { chave: 'investimentos', nome: 'Investimentos', cor: '#b39ddb', largura: 2 },
-]
+const COR_PATRIMONIO = '#e3b04b'
 
 const PERIODOS: { valor: Periodo; nome: string }[] = [
   { valor: 6, nome: '6 meses' },
-  { valor: 12, nome: '12 meses' },
-  { valor: 'tudo', nome: 'Tudo' },
+  { valor: 12, nome: '1 ano' },
+  { valor: 'tudo', nome: 'Todo o tempo' },
 ]
 
 /** Eixo vertical enxuto: 1.200,00 -> "R$ 1,2 mil". Recebe centavos. */
@@ -51,23 +46,26 @@ function abreviar(centavos: number): string {
 interface DicaProps {
   active?: boolean
   payload?: { payload: PontoEvolucao }[]
-  visiveis: Set<Serie>
 }
 
-/** Caixinha que aparece ao passar o mouse: valores do mês e variação contra o mês anterior. */
-function Dica({ active, payload, visiveis }: DicaProps) {
+/** Caixinha que aparece ao passar o mouse: patrimônio do mês e variações. */
+function Dica({ active, payload }: DicaProps) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   return (
     <div className="dica-grafico" role="status">
       <strong>{nomeDoMes(p.mesId)}</strong>
-      {SERIES.filter((s) => visiveis.has(s.chave)).map((s) => (
-        <div key={s.chave} className="dica-linha">
-          <span className="bolinha" style={{ background: s.cor }} aria-hidden="true" />
-          <span>{s.nome}</span>
-          <b>{formatarReais(p[s.chave])}</b>
+      <div className="dica-linha">
+        <span className="bolinha" style={{ background: COR_PATRIMONIO }} aria-hidden="true" />
+        <span>Patrimônio</span>
+        <b>{formatarReais(p.patrimonio)}</b>
+      </div>
+      {p.noAno && (
+        <div className="dica-linha dica-var">
+          <span>No ano</span>
+          <ChipVariacao variacao={p.noAno} />
         </div>
-      ))}
+      )}
       <div className="dica-linha dica-var">
         {p.varMes ? (
           <>
@@ -87,14 +85,13 @@ export default function Evolucao() {
   const tipos = useTiposPapel()
   const papeis = usePapeis(true)
   const [periodo, setPeriodo] = useState<Periodo>('tudo')
-  const [visiveis, setVisiveis] = useState<Set<Serie>>(
-    new Set(['patrimonio', 'contas', 'investimentos']),
-  )
   const [mesEscolhido, setMesEscolhido] = useState<string | null>(null)
 
   const ultimo = useMemo(() => [...(resumo?.ids ?? [])].sort().pop() ?? '', [resumo])
   const mesPizza = mesEscolhido && resumo?.ids.includes(mesEscolhido) ? mesEscolhido : ultimo
   const posicoesPizza = usePosicoesDoMes(mesPizza || '0000-00')
+
+  const doPeriodo = resumo ? resumoDoPeriodo(resumo.ids, resumo.totais, periodo) : null
 
   const pontos = useMemo(
     () => (resumo ? pontosEvolucao(resumo.ids, resumo.totais, periodo) : []),
@@ -120,16 +117,6 @@ export default function Evolucao() {
     )
   }
 
-  function alternar(s: Serie) {
-    setVisiveis((atual) => {
-      const novo = new Set(atual)
-      if (novo.has(s)) {
-        if (novo.size > 1) novo.delete(s) // sempre sobra uma linha
-      } else novo.add(s)
-      return novo
-    })
-  }
-
   const tipoDoPapel = new Map(papeis.map((p) => [p.id, p.tipoId]))
   const caixa = resumo.totais.get(mesPizza)?.contas ?? 0
   const fatias = distribuicaoDoMes(posicoesPizza ?? [], tipoDoPapel, tipos, caixa)
@@ -141,12 +128,13 @@ export default function Evolucao() {
       <header className="pagina-topo">
         <div>
           <h1>Evolução</h1>
-          <p>Como o patrimônio, as contas e os investimentos mudaram mês a mês.</p>
+          <p>Como o seu patrimônio mudou ao longo dos meses.</p>
         </div>
       </header>
 
-      <section className="painel-grafico" aria-label="Evolução do patrimônio">
+      <section className="painel-grafico resumo-ano" aria-label="Resultado do patrimônio">
         <div className="grafico-controles">
+          <h2 className="grafico-titulo">Resultado do patrimônio</h2>
           <div className="segmentado" role="group" aria-label="Período">
             {PERIODOS.map((p) => (
               <button
@@ -160,23 +148,47 @@ export default function Evolucao() {
               </button>
             ))}
           </div>
-          <div className="legenda-grafico" role="group" aria-label="Linhas do gráfico">
-            {SERIES.map((s) => (
-              <button
-                key={s.chave}
-                type="button"
-                className={'chip-serie' + (visiveis.has(s.chave) ? ' ligada' : '')}
-                style={{ ['--cor' as string]: s.cor }}
-                aria-pressed={visiveis.has(s.chave)}
-                onClick={() => alternar(s.chave)}
-              >
-                <span className="bolinha" aria-hidden="true" />
-                {s.nome}
-              </button>
-            ))}
-          </div>
         </div>
+        {doPeriodo ? (
+          <>
+            <div className="ano-destaque">
+              <strong className={'ano-pct ' + classeGanho(doPeriodo.patrimonio.valor)}>
+                {doPeriodo.patrimonio.percentual !== null
+                  ? formatarPercentual(doPeriodo.patrimonio.percentual)
+                  : formatarGanho(doPeriodo.patrimonio.valor)}
+              </strong>
+              <span className="ano-valor">
+                <ChipVariacao variacao={{ valor: doPeriodo.patrimonio.valor, percentual: null }} />{' '}
+                {periodo === 'tudo'
+                  ? 'desde o início'
+                  : periodo === 12
+                    ? 'no último ano'
+                    : 'nos últimos 6 meses'}
+              </span>
+            </div>
+            <p className="ano-detalhe">
+              De <b>{formatarReais(doPeriodo.base.patrimonio)}</b> ({nomeDoMes(doPeriodo.baseId)}) para{' '}
+              <b>{formatarReais(doPeriodo.atual.patrimonio)}</b> ({nomeDoMes(doPeriodo.ultimoId)}).
+            </p>
+            {doPeriodo.parcial && (
+              <p className="dica">
+                Ainda não há {periodo === 12 ? '1 ano' : '6 meses'} de histórico, então a conta parte do
+                primeiro mês registrado.
+              </p>
+            )}
+            <p className="dica">
+              A variação é a diferença bruta: inclui o dinheiro novo que você colocou, não só a
+              valorização.
+            </p>
+          </>
+        ) : (
+          <p className="dica">
+            O resultado aparece a partir do segundo mês registrado.
+          </p>
+        )}
+      </section>
 
+      <section className="painel-grafico" aria-label="Evolução do patrimônio">
         <div className="grafico-area" role="img" aria-label={`Gráfico de linhas com ${pontos.length} meses`}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={pontos} margin={{ top: 12, right: 18, bottom: 4, left: 4 }}>
@@ -199,26 +211,19 @@ export default function Evolucao() {
               <Tooltip
                 cursor={{ stroke: '#5a7c9c', strokeDasharray: '3 3' }}
                 content={(props) => (
-                  <Dica
-                    active={props.active}
-                    payload={props.payload as unknown as DicaProps['payload']}
-                    visiveis={visiveis}
-                  />
+                  <Dica active={props.active} payload={props.payload as unknown as DicaProps['payload']} />
                 )}
               />
-              {SERIES.filter((s) => visiveis.has(s.chave)).map((s) => (
-                <Line
-                  key={s.chave}
-                  type="monotone"
-                  dataKey={s.chave}
-                  name={s.nome}
-                  stroke={s.cor}
-                  strokeWidth={s.largura}
-                  dot={{ r: 3.5, fill: s.cor, strokeWidth: 0 }}
-                  activeDot={{ r: 6 }}
-                  isAnimationActive={false}
-                />
-              ))}
+              <Line
+                type="monotone"
+                dataKey="patrimonio"
+                name="Patrimônio"
+                stroke={COR_PATRIMONIO}
+                strokeWidth={3}
+                dot={{ r: 3.5, fill: COR_PATRIMONIO, strokeWidth: 0 }}
+                activeDot={{ r: 6 }}
+                isAnimationActive={false}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -235,9 +240,8 @@ export default function Evolucao() {
                 <tr>
                   <th>Mês</th>
                   <th>Patrimônio</th>
-                  <th>Contas</th>
-                  <th>Investimentos</th>
-                  <th>Variação</th>
+                  <th>Mês anterior</th>
+                  <th>No ano</th>
                 </tr>
               </thead>
               <tbody>
@@ -245,9 +249,8 @@ export default function Evolucao() {
                   <tr key={p.mesId}>
                     <th scope="row">{p.rotulo}</th>
                     <td>{formatarReais(p.patrimonio)}</td>
-                    <td>{formatarReais(p.contas)}</td>
-                    <td>{formatarReais(p.investimentos)}</td>
                     <td>{p.varMes ? <ChipVariacao variacao={p.varMes} /> : '—'}</td>
+                    <td>{p.noAno ? <ChipVariacao variacao={p.noAno} /> : '—'}</td>
                   </tr>
                 ))}
               </tbody>
