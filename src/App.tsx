@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import AvisoBackup from './components/AvisoBackup'
+import Backup from './paginas/Backup'
 import Contas from './paginas/Contas'
 import Evolucao from './paginas/Evolucao'
 import Investimentos from './paginas/Investimentos'
 import Meses from './paginas/Meses'
 
 // Telas do menu lateral.
-const TELAS = ['Meses', 'Contas', 'Investimentos', 'Evolução'] as const
+const TELAS = ['Meses', 'Contas', 'Investimentos', 'Evolução', 'Backup'] as const
 type Nome = (typeof TELAS)[number]
 
 function App() {
@@ -30,14 +32,17 @@ function App() {
         ))}
       </nav>
       <main className="conteudo">
+        <AvisoBackup irParaBackup={() => setTela('Backup')} />
         {tela === 'Meses' ? (
           <Meses />
         ) : tela === 'Contas' ? (
           <Contas />
         ) : tela === 'Investimentos' ? (
           <Investimentos />
-        ) : (
+        ) : tela === 'Evolução' ? (
           <Evolucao />
+        ) : (
+          <Backup />
         )}
       </main>
     </div>

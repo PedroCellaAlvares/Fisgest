@@ -1499,3 +1499,80 @@ select {
 }
 
 
+
+/* ---------- Fase 7: backup ---------- */
+.bloco-backup h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.4rem;
+}
+
+.texto-suave {
+  color: var(--texto-suave);
+  margin: 0 0 0.9rem;
+  max-width: 60ch;
+}
+
+.lista-contagem {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  color: var(--texto-suave);
+}
+
+.lista-contagem strong {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.gaveta-corpo .lista-contagem {
+  flex-direction: column;
+}
+
+.entrada-arquivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.entrada-arquivo:focus-visible + .acoes .btn {
+  outline: 2px solid var(--ouro-forte);
+  outline-offset: 2px;
+}
+
+.sucesso {
+  background: #16382b;
+  color: var(--ganho);
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  margin: 0 0 1.25rem;
+  font-size: 0.92rem;
+}
+
+.erro ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.aviso-backup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--ouro);
+  border-radius: var(--raio);
+  padding: 0.55rem 0.9rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.92rem;
+}
+
+.aviso-backup-acoes {
+  display: flex;
+  gap: 0.5rem;
+}
