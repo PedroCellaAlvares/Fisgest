@@ -6,12 +6,14 @@ import {
   type Conta,
   type ModoValor,
   type Papel,
+  type SubtipoPapel,
   type TipoPapel,
 } from '../db'
 
 interface Props {
   papel?: Papel // se vier, estamos editando
   tipos: TipoPapel[]
+  subtipos: SubtipoPapel[]
   contas: Conta[]
   tipoInicial?: number
   aoConcluir: () => void
@@ -30,15 +32,19 @@ const MODOS: { valor: ModoValor; titulo: string; texto: string }[] = [
   },
 ]
 
-export default function FormPapel({ papel, tipos, contas, tipoInicial, aoConcluir }: Props) {
+export default function FormPapel({ papel, tipos, subtipos, contas, tipoInicial, aoConcluir }: Props) {
   const [codigo, setCodigo] = useState(papel?.codigo ?? '')
   const [tipoId, setTipoId] = useState<number | ''>(
     papel?.tipoId ?? tipoInicial ?? tipos[0]?.id ?? '',
   )
+  const [subtipoId, setSubtipoId] = useState<number | ''>(papel?.subtipoId ?? '')
+  const [dolarizado, setDolarizado] = useState(papel?.dolarizado ?? false)
   const [contaId, setContaId] = useState<number | ''>(papel?.contaId ?? '')
   const [modo, setModo] = useState<ModoValor>(papel?.modoValor ?? 'unitario')
   const [erro, setErro] = useState('')
   const [confirmando, setConfirmando] = useState(false)
+
+  const subtiposDoTipo = subtipos.filter((s) => s.tipoId === tipoId)
 
   // Contas ativas, mais a conta atual do papel (mesmo que já arquivada), para não "sumir" da lista.
   const contasDisponiveis = contas.filter((c) => !c.arquivada || c.id === papel?.contaId)
@@ -66,8 +72,18 @@ export default function FormPapel({ papel, tipos, contas, tipoInicial, aoConclui
     }
     executar(() =>
       papel
-        ? editarPapel(papel.id, { codigo, tipoId, modoValor: modo, contaId })
-        : criarPapel(codigo, tipoId, modo, contaId),
+        ? editarPapel(papel.id, {
+            codigo,
+            tipoId,
+            modoValor: modo,
+            contaId,
+            subtipoId: subtipoId === '' ? undefined : subtipoId,
+            dolarizado,
+          })
+        : criarPapel(codigo, tipoId, modo, contaId, {
+            subtipoId: subtipoId === '' ? undefined : subtipoId,
+            dolarizado,
+          }),
     )
   }
 
@@ -95,7 +111,10 @@ export default function FormPapel({ papel, tipos, contas, tipoInicial, aoConclui
         <select
           id="papel-tipo"
           value={tipoId}
-          onChange={(e) => setTipoId(e.target.value ? Number(e.target.value) : '')}
+          onChange={(e) => {
+            setTipoId(e.target.value ? Number(e.target.value) : '')
+            setSubtipoId('') // o subtipo antigo era de outro tipo
+          }}
         >
           {tipos.map((t) => (
             <option key={t.id} value={t.id}>
@@ -103,6 +122,40 @@ export default function FormPapel({ papel, tipos, contas, tipoInicial, aoConclui
             </option>
           ))}
         </select>
+      </div>
+
+      {subtiposDoTipo.length > 0 && (
+        <div className="campo">
+          <label htmlFor="papel-subtipo">Subtipo</label>
+          <select
+            id="papel-subtipo"
+            value={subtipoId}
+            onChange={(e) => setSubtipoId(e.target.value ? Number(e.target.value) : '')}
+          >
+            <option value="">Sem subtipo</option>
+            {subtiposDoTipo.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nome}
+                {s.foraDaDivisao ? ' (fora da divisão)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <div className="campo">
+        <label className={'opcao' + (dolarizado ? ' marcada' : '')}>
+          <input
+            type="checkbox"
+            id="papel-dolarizado"
+            checked={dolarizado}
+            onChange={(e) => setDolarizado(e.target.checked)}
+          />
+          <span>
+            <strong>Ativo dolarizado</strong>
+            <small>Na divisão desejada, entra na categoria “Dolarizado” em vez do tipo.</small>
+          </span>
+        </label>
       </div>
 
       <div className="campo">

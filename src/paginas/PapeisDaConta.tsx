@@ -5,6 +5,7 @@ import {
   definirPosicaoUnitaria,
   definirSaldo,
   removerPosicao,
+  useSubtipos,
   type Papel,
   type PosicaoPapel,
   type TipoPapel,
@@ -66,6 +67,7 @@ export default function PapeisDaConta({
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
+  const subtipos = useSubtipos()
   const papelPorId = new Map(papeis.map((p) => [p.id, p]))
   const tipoPorId = new Map(tipos.map((t) => [t.id, t]))
 
@@ -143,6 +145,9 @@ export default function PapeisDaConta({
                   <small className="sub">
                     <span className="bolinha" aria-hidden="true" />
                     {tipo?.nome}
+                    {papel.subtipoId !== undefined &&
+                      ` · ${subtipos?.find((s) => s.id === papel.subtipoId)?.nome ?? ''}`}
+                    {papel.dolarizado && <span className="selo dolar">Dolarizado</span>}
                   </small>
                   {papel.arquivado && <span className="selo">Arquivado</span>}
                 </span>

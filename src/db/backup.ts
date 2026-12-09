@@ -2,21 +2,26 @@ import { db } from './db'
 import type {
   Categoria,
   Conta,
+  Meta,
   Mes,
   Papel,
   PosicaoPapel,
   SaldoConta,
+  SubtipoPapel,
   TipoPapel,
 } from './tipos'
 
 export const APP_BACKUP = 'painel-patrimonio'
-export const VERSAO_BACKUP = 1
+/** Versão 2 (Fase 8) acrescenta subtiposPapel e metas; backups da versão 1 continuam valendo. */
+export const VERSAO_BACKUP = 2
 const CHAVE_ULTIMO_BACKUP = 'ultimo-backup-em'
 
 export interface DadosBackup {
   categorias: Categoria[]
   contas: Conta[]
   tiposPapel: TipoPapel[]
+  subtiposPapel: SubtipoPapel[]
+  metas: Meta[]
   papeis: Papel[]
   meses: Mes[]
   saldosConta: SaldoConta[]
@@ -36,6 +41,8 @@ const TABELAS: (keyof DadosBackup)[] = [
   'categorias',
   'contas',
   'tiposPapel',
+  'subtiposPapel',
+  'metas',
   'papeis',
   'meses',
   'saldosConta',
@@ -47,11 +54,23 @@ const TABELAS: (keyof DadosBackup)[] = [
 export async function montarBackup(): Promise<ArquivoBackup> {
   const dados = await db.transaction(
     'r',
-    [db.categorias, db.contas, db.tiposPapel, db.papeis, db.meses, db.saldosConta, db.posicoesPapel],
+    [
+      db.categorias,
+      db.contas,
+      db.tiposPapel,
+      db.subtiposPapel,
+      db.metas,
+      db.papeis,
+      db.meses,
+      db.saldosConta,
+      db.posicoesPapel,
+    ],
     async () => ({
       categorias: await db.categorias.toArray(),
       contas: await db.contas.toArray(),
       tiposPapel: await db.tiposPapel.toArray(),
+      subtiposPapel: await db.subtiposPapel.toArray(),
+      metas: await db.metas.toArray(),
       papeis: await db.papeis.toArray(),
       meses: await db.meses.toArray(),
       saldosConta: await db.saldosConta.toArray(),
@@ -135,9 +154,13 @@ export function validarBackup(conteudo: unknown): { erros: string[]; backup?: Ar
     }
   }
   if (!ehObjeto(conteudo.dados)) return { erros: ['O backup está sem a parte de dados.'] }
-  const dados = conteudo.dados
+  const dados: Record<string, unknown> = { ...conteudo.dados }
   const erros: string[] = []
   for (const t of TABELAS) {
+    // Backups antigos (versão 1) não tinham subtipos nem metas: valem como listas vazias.
+    if (dados[t] === undefined && conteudo.versao < 2 && (t === 'subtiposPapel' || t === 'metas')) {
+      dados[t] = []
+    }
     if (!Array.isArray(dados[t])) erros.push(`Faltou a lista "${t}" no backup.`)
   }
   if (erros.length) return { erros }
@@ -161,6 +184,7 @@ export function validarBackup(conteudo: unknown): { erros: string[]; backup?: Ar
   const idsConta = idsUnicos('contas')
   const idsTipo = idsUnicos('tiposPapel')
   const idsPapel = idsUnicos('papeis')
+  const idsSubtipo = idsUnicos('subtiposPapel')
 
   d.categorias.forEach((c) => {
     if (!ehTexto(c.nome) || !c.nome.trim()) add(`Categoria ${c.id}: nome vazio ou inválido.`)
@@ -170,6 +194,27 @@ export function validarBackup(conteudo: unknown): { erros: string[]; backup?: Ar
     if (!ehTexto(t.nome) || !t.nome.trim()) add(`Tipo ${t.id}: nome vazio ou inválido.`)
     if (!ehTexto(t.cor)) add(`Tipo ${t.id}: cor inválida.`)
   })
+  d.subtiposPapel.forEach((s) => {
+    if (!ehTexto(s.nome) || !s.nome.trim()) add(`Subtipo ${s.id}: nome vazio ou inválido.`)
+    if (typeof s.foraDaDivisao !== 'boolean') add(`Subtipo ${s.id}: falta indicar se fica fora da divisão.`)
+    if (!ehInteiro(s.tipoId) || !idsTipo.has(s.tipoId)) {
+      add(`Subtipo ${s.id}: aponta para um tipo que não existe no backup.`)
+    }
+  })
+  const subtipoPorId = new Map(d.subtiposPapel.map((s) => [s.id as number, s]))
+  const chavesMeta = new Set<string>()
+  d.metas.forEach((m) => {
+    const chave = String(m.chave)
+    const partes = /^(tipo|sub):(\d+)$/.exec(chave)
+    const valida =
+      chave === 'dolar' ||
+      (partes !== null && (partes[1] === 'tipo' ? idsTipo : idsSubtipo).has(Number(partes[2])))
+    if (!valida) add(`Meta "${chave}": a categoria não existe no backup.`)
+    if (chavesMeta.has(chave)) add(`Meta "${chave}" aparece mais de uma vez.`)
+    chavesMeta.add(chave)
+    if (!ehInteiro(m.pontos) || m.pontos < 1 || m.pontos > 10000) add(`Meta "${chave}": percentual inválido.`)
+  })
+
   d.contas.forEach((c) => {
     if (!ehTexto(c.nome) || !c.nome.trim()) add(`Conta ${c.id}: nome vazio ou inválido.`)
     if (typeof c.arquivada !== 'boolean') add(`Conta ${c.id}: falta indicar se está arquivada.`)
@@ -183,6 +228,12 @@ export function validarBackup(conteudo: unknown): { erros: string[]; backup?: Ar
     if (p.modoValor !== 'unitario' && p.modoValor !== 'total') add(`Papel ${p.id}: modo de valor inválido.`)
     if (!ehInteiro(p.tipoId) || !idsTipo.has(p.tipoId)) {
       add(`Papel ${p.id}: aponta para um tipo que não existe no backup.`)
+    }
+    if (p.dolarizado !== undefined && typeof p.dolarizado !== 'boolean') add(`Papel ${p.id}: indicação de dolarizado inválida.`)
+    if (p.subtipoId !== undefined) {
+      const s = ehInteiro(p.subtipoId) ? subtipoPorId.get(p.subtipoId) : undefined
+      if (!s) add(`Papel ${p.id}: aponta para um subtipo que não existe no backup.`)
+      else if (s.tipoId !== p.tipoId) add(`Papel ${p.id}: o subtipo é de outro tipo.`)
     }
     if (p.contaId !== undefined && (!ehInteiro(p.contaId) || !idsConta.has(p.contaId))) {
       add(`Papel ${p.id}: aponta para uma conta que não existe no backup.`)
@@ -228,7 +279,10 @@ export function validarBackup(conteudo: unknown): { erros: string[]; backup?: Ar
   })
 
   if (erros.length) return { erros }
-  return { erros: [], backup: conteudo as unknown as ArquivoBackup }
+  return {
+    erros: [],
+    backup: { ...(conteudo as unknown as ArquivoBackup), dados: dados as unknown as DadosBackup },
+  }
 }
 
 /** Lê o texto de um arquivo .json e valida. Nunca grava nada. */
@@ -254,12 +308,24 @@ export async function importarBackup(conteudo: unknown): Promise<ContagemBackup>
   const d = backup.dados
   await db.transaction(
     'rw',
-    [db.categorias, db.contas, db.tiposPapel, db.papeis, db.meses, db.saldosConta, db.posicoesPapel],
+    [
+      db.categorias,
+      db.contas,
+      db.tiposPapel,
+      db.subtiposPapel,
+      db.metas,
+      db.papeis,
+      db.meses,
+      db.saldosConta,
+      db.posicoesPapel,
+    ],
     async () => {
       await Promise.all([
         db.categorias.clear(),
         db.contas.clear(),
         db.tiposPapel.clear(),
+        db.subtiposPapel.clear(),
+        db.metas.clear(),
         db.papeis.clear(),
         db.meses.clear(),
         db.saldosConta.clear(),
@@ -268,6 +334,8 @@ export async function importarBackup(conteudo: unknown): Promise<ContagemBackup>
       await db.categorias.bulkAdd(d.categorias)
       await db.contas.bulkAdd(d.contas)
       await db.tiposPapel.bulkAdd(d.tiposPapel)
+      await db.subtiposPapel.bulkAdd(d.subtiposPapel)
+      await db.metas.bulkAdd(d.metas)
       await db.papeis.bulkAdd(d.papeis)
       await db.meses.bulkAdd(d.meses)
       await db.saldosConta.bulkAdd(d.saldosConta)
@@ -278,6 +346,7 @@ export async function importarBackup(conteudo: unknown): Promise<ContagemBackup>
   try {
     localStorage.setItem('categorias-padrao-criadas', '1')
     localStorage.setItem('tipos-papel-padrao-criados', '1')
+    localStorage.setItem('subtipos-renda-fixa-criados', '1')
   } catch {
     /* ok */
   }

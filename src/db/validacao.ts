@@ -35,6 +35,7 @@ export async function validarNomeUnico<T extends { id?: number }>(
   texto: string,
   rotulo: Rotulo,
   idAtual?: number,
+  escopo?: (registro: T) => boolean,
 ): Promise<string> {
   const limpo = limparTexto(texto)
   const { entidade, genero, campo: nomeCampo } = rotulo
@@ -44,7 +45,7 @@ export async function validarNomeUnico<T extends { id?: number }>(
       `O ${nomeCampo} d${genero} ${entidade} pode ter no máximo ${TAMANHO_MAXIMO_NOME} caracteres (tem ${limpo.length}).`,
     )
   }
-  const todos = await tabela.toArray()
+  const todos = (await tabela.toArray()).filter((r) => !escopo || escopo(r))
   const repetido = todos.find((r) => r.id !== idAtual && mesmoTexto(String(r[campo]), limpo))
   if (repetido) {
     throw new Error(

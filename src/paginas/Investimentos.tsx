@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
+  garantirSubtiposPadrao,
   garantirTiposPadrao,
   useContas,
   usePapeis,
+  useSubtipos,
   useTiposPapel,
   type Papel,
   type TipoPapel,
@@ -20,11 +22,12 @@ export default function Investimentos() {
   const [mostrarArquivados, setMostrarArquivados] = useState(false)
   const [painel, setPainel] = useState<Painel>(null)
   const tipos = useTiposPapel()
+  const subtipos = useSubtipos()
   const papeis = usePapeis(mostrarArquivados)
   const contas = useContas(true)
 
   useEffect(() => {
-    garantirTiposPadrao()
+    garantirTiposPadrao().then(garantirSubtiposPadrao)
   }, [])
 
   const fechar = () => setPainel(null)
@@ -114,6 +117,12 @@ export default function Investimentos() {
                     ) : (
                       <span className="selo aviso">Sem conta</span>
                     )}
+                    {papel.subtipoId !== undefined && (
+                      <span className="selo">
+                        {subtipos?.find((s) => s.id === papel.subtipoId)?.nome}
+                      </span>
+                    )}
+                    {papel.dolarizado && <span className="selo dolar">Dolarizado</span>}
                     <span className="selo">
                       {papel.modoValor === 'unitario' ? 'Preço por unidade' : 'Valor total'}
                     </span>
@@ -162,12 +171,13 @@ export default function Investimentos() {
         </Gaveta>
       )}
 
-      {painel?.tipo === 'papel' && tipos && contas && (
+      {painel?.tipo === 'papel' && tipos && subtipos && contas && (
         <Gaveta titulo={painel.papel ? 'Editar papel' : 'Novo papel'} aoFechar={fechar}>
           <FormPapel
             key={painel.papel?.id ?? 'novo'}
             papel={painel.papel}
             tipos={tipos}
+            subtipos={subtipos}
             contas={contas}
             tipoInicial={painel.tipoId}
             aoConcluir={fechar}

@@ -35,6 +35,28 @@ export interface Papel {
   /** Conta (corretora) onde o papel está. Obrigatória ao criar/editar; papéis antigos podem não ter. */
   contaId?: number
   arquivado: boolean
+  /** Subtipo dentro do tipo (ex.: "IPCA+" dentro de Renda fixa). Opcional. */
+  subtipoId?: number
+  /** Papel dolarizado (tudo ou nada). Entra na categoria "Dolarizado" da divisão. Ausente = não. */
+  dolarizado?: boolean
+}
+
+/** Subdivisão de um tipo, ex.: Renda fixa > Pré-fixado, IPCA+, Reserva de emergência. */
+export interface SubtipoPapel {
+  id: number
+  nome: string
+  tipoId: number
+  /** Fica fora da divisão e do aporte (ex.: reserva de emergência), mas conta no patrimônio. */
+  foraDaDivisao: boolean
+}
+
+/**
+ * Meta da divisão desejada. `chave`: "tipo:ID", "sub:ID" ou "dolar".
+ * `pontos`: centésimos de % (2550 = 25,50%), inteiro de 1 a 10000.
+ */
+export interface Meta {
+  chave: string
+  pontos: number
 }
 
 export interface Mes {

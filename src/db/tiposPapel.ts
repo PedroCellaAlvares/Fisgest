@@ -28,7 +28,12 @@ export async function apagarTipoPapel(id: number): Promise<void> {
   if (emUso > 0) {
     throw new Error(`Este tipo tem ${emUso} papel(is). Mova ou apague os papéis antes.`)
   }
-  await db.tiposPapel.delete(id)
+  await db.transaction('rw', [db.tiposPapel, db.subtiposPapel, db.metas], async () => {
+    const subs = await db.subtiposPapel.where('tipoId').equals(id).primaryKeys()
+    await db.subtiposPapel.bulkDelete(subs)
+    await db.metas.bulkDelete([`tipo:${id}`, ...subs.map((s) => `sub:${s}`)])
+    await db.tiposPapel.delete(id)
+  })
 }
 
 const TIPOS_PADRAO = [

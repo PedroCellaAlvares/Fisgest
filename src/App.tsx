@@ -2,12 +2,13 @@ import { useState } from 'react'
 import AvisoBackup from './components/AvisoBackup'
 import Backup from './paginas/Backup'
 import Contas from './paginas/Contas'
+import Divisao from './paginas/Divisao'
 import Evolucao from './paginas/Evolucao'
 import Investimentos from './paginas/Investimentos'
 import Meses from './paginas/Meses'
 
 // Telas do menu lateral.
-const TELAS = ['Meses', 'Contas', 'Investimentos', 'Evolução', 'Backup'] as const
+const TELAS = ['Meses', 'Contas', 'Investimentos', 'Evolução', 'Divisão', 'Backup'] as const
 type Nome = (typeof TELAS)[number]
 
 function App() {
@@ -41,6 +42,8 @@ function App() {
           <Investimentos />
         ) : tela === 'Evolução' ? (
           <Evolucao />
+        ) : tela === 'Divisão' ? (
+          <Divisao />
         ) : (
           <Backup />
         )}

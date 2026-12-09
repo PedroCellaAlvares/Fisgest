@@ -1576,3 +1576,195 @@ select {
   display: flex;
   gap: 0.5rem;
 }
+
+/* ---------- Fase 8: divisão, subtipos, dolarizado ---------- */
+.selo.dolar {
+  background: #123b38;
+  color: #6fe0cf;
+  border-color: #2a7f75;
+}
+
+.campo-dinheiro .sufixo {
+  margin-left: 0.2rem;
+}
+
+.subtipos {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--borda);
+}
+
+.subtipos h3 {
+  font-size: 1.05rem;
+  margin: 0 0 0.3rem;
+}
+
+.lista-subtipos {
+  list-style: none;
+  margin: 0 0 0.9rem;
+  padding: 0;
+}
+
+.lista-subtipos li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.lista-subtipos .nome {
+  flex: 1;
+}
+
+.form-subtipo {
+  background: var(--superficie-2);
+  border-radius: var(--raio);
+  padding: 0.9rem;
+}
+
+.opcao-simples {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.seletor-mes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.seletor-mes select {
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+}
+
+.resumo-divisao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+}
+
+.resumo-divisao > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.rotulo-resumo {
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+.resumo-divisao strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.aviso-meta {
+  background: var(--superficie);
+  border-left: 3px solid var(--ouro);
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  margin: 0 0 1.25rem;
+}
+
+.aporte-painel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+}
+
+.aporte-painel p {
+  margin: 0;
+}
+
+.aporte-campo {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-weight: 600;
+}
+
+.tabela-divisao-rolagem {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.tabela-divisao {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela-divisao th,
+.tabela-divisao td {
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.tabela-divisao thead th {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.tabela-divisao .num {
+  text-align: right;
+}
+
+.tabela-divisao td small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+}
+
+.tabela-divisao .bolinha {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  margin-right: 0.5rem;
+}
+
+.tabela-divisao .grupo-linha th,
+.tabela-divisao .grupo-linha td {
+  background: var(--superficie);
+  font-weight: 700;
+}
+
+.tabela-divisao .sub-linha th {
+  padding-left: 2rem;
+}
+
+.tabela-divisao .meta .campo-dinheiro {
+  margin-left: auto;
+}
+
+.tabela-divisao .falta.ganho {
+  color: var(--ganho);
+}
+
+.tabela-divisao .falta.perda {
+  color: var(--perda);
+}
+
+.tabela-divisao .aportar strong {
+  color: var(--ouro-forte);
+}
+
+.rodape-divisao {
+  margin-top: 1rem;
+}
