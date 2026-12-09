@@ -1,9 +1,11 @@
 import { db } from './db'
 import type { Conta } from './tipos'
+import { validarNomeUnico } from './validacao'
+
+const ROTULO = { entidade: 'conta', genero: 'a', campo: 'nome' } as const
 
 export async function criarConta(nome: string, categoriaId: number): Promise<number> {
-  const nomeLimpo = nome.trim()
-  if (!nomeLimpo) throw new Error('O nome da conta não pode ficar vazio.')
+  const nomeLimpo = await validarNomeUnico(db.contas, 'nome', nome, ROTULO)
   if (!(await db.categorias.get(categoriaId))) throw new Error('Categoria não encontrada.')
   return db.contas.add({ nome: nomeLimpo, categoriaId, arquivada: false })
 }
@@ -18,8 +20,10 @@ export async function editarConta(
   id: number,
   dados: Partial<Pick<Conta, 'nome' | 'categoriaId' | 'arquivada'>>,
 ): Promise<void> {
-  if (dados.nome !== undefined && !dados.nome.trim()) {
-    throw new Error('O nome da conta não pode ficar vazio.')
+  const nome =
+    dados.nome !== undefined ? await validarNomeUnico(db.contas, 'nome', dados.nome, ROTULO, id) : undefined
+  if (dados.categoriaId !== undefined && !(await db.categorias.get(dados.categoriaId))) {
+    throw new Error('Categoria não encontrada.')
   }
   if (dados.arquivada === true) {
     const ativos = (await db.papeis.where('contaId').equals(id).toArray()).filter((p) => !p.arquivado)
@@ -29,7 +33,7 @@ export async function editarConta(
       )
     }
   }
-  await db.contas.update(id, { ...dados, ...(dados.nome && { nome: dados.nome.trim() }) })
+  await db.contas.update(id, { ...dados, ...(nome !== undefined && { nome }) })
 }
 
 /** Some dos meses novos, mas o histórico dos meses antigos é mantido. */

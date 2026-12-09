@@ -4,6 +4,7 @@ interface Props {
   valor: number
   rotulo: string // lido por leitores de tela, ex.: "Quantidade de PETR4"
   prefixo?: string // ex.: "R$"
+  sufixo?: string // ex.: "%"
   estreito?: boolean
   placeholder?: string
   vazioSeZero?: boolean // mostra o campo vazio quando o valor é 0 (para campos opcionais)
@@ -20,6 +21,7 @@ export default function CampoNumerico({
   valor,
   rotulo,
   prefixo,
+  sufixo,
   estreito,
   placeholder = '0',
   vazioSeZero,
@@ -66,6 +68,11 @@ export default function CampoNumerico({
           if (e.key === 'Enter') e.currentTarget.blur()
         }}
       />
+      {sufixo && (
+        <span className="prefixo sufixo" aria-hidden="true">
+          {sufixo}
+        </span>
+      )}
     </label>
   )
 }

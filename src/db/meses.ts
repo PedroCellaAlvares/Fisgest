@@ -94,6 +94,8 @@ export async function apagarMes(id: string): Promise<void> {
 /** Cria o saldo ou substitui o que já existia para (mês, conta). */
 export async function definirSaldo(mesId: string, contaId: number, valor: number): Promise<void> {
   if (!Number.isInteger(valor)) throw new Error('O valor deve estar em centavos (número inteiro).')
+  // Para aceitar saldo negativo (conta no vermelho), basta apagar a linha abaixo.
+  if (valor < 0) throw new Error('O saldo não pode ser negativo. Se a conta está zerada, informe 0,00.')
   await db.saldosConta.put({ mesId, contaId, valor })
 }
 
@@ -122,7 +124,9 @@ export async function definirPosicaoUnitaria(
   if (!Number.isFinite(quantidade) || quantidade < 0) {
     throw new Error('A quantidade deve ser um número maior ou igual a zero.')
   }
-  if (!Number.isFinite(precoUnitario)) throw new Error('Preço inválido.')
+  if (!Number.isFinite(precoUnitario) || precoUnitario < 0) {
+    throw new Error('O preço deve ser um número maior ou igual a zero.')
+  }
   if (precoMedio !== undefined && (!Number.isFinite(precoMedio) || precoMedio < 0)) {
     throw new Error('O preço médio deve ser um número maior ou igual a zero.')
   }
@@ -175,6 +179,7 @@ export async function definirPosicaoTotal(
   if (!Number.isInteger(valorAtualTotal)) {
     throw new Error('O valor deve estar em centavos (número inteiro).')
   }
+  if (valorAtualTotal < 0) throw new Error('O valor não pode ser negativo.')
   await db.posicoesPapel.put({ mesId, papelId, quantidade: 1, valorAtualTotal })
 }
 
@@ -188,6 +193,7 @@ export async function definirPosicao(
   if (!Number.isInteger(valorAtualTotal)) {
     throw new Error('O valor deve estar em centavos (número inteiro).')
   }
+  if (valorAtualTotal < 0) throw new Error('O valor não pode ser negativo.')
   await db.posicoesPapel.put({ mesId, papelId, quantidade, valorAtualTotal })
 }
 

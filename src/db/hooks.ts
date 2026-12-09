@@ -4,6 +4,8 @@ import { listarCategorias } from './categorias'
 import { listarContas } from './contas'
 import { listarPapeis } from './papeis'
 import { listarTiposPapel } from './tiposPapel'
+import { listarSubtipos } from './subtipos'
+import { listarMetas } from './metas'
 import { db } from './db'
 import { listarMeses, listarPosicoesDoMes, listarSaldosDoMes, obterMes } from './meses'
 
@@ -18,6 +20,10 @@ export const usePapeis = (incluirArquivados = false) =>
   useLiveQuery(() => listarPapeis(incluirArquivados), [incluirArquivados])
 
 export const useTiposPapel = () => useLiveQuery(() => listarTiposPapel(), [])
+
+export const useSubtipos = () => useLiveQuery(() => listarSubtipos(), [])
+
+export const useMetas = () => useLiveQuery(() => listarMetas(), [])
 
 export const useMeses = () => useLiveQuery(() => listarMeses(), [])
 

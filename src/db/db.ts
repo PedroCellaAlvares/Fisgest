@@ -3,9 +3,11 @@ import type {
   Categoria,
   Conta,
   Mes,
+  Meta,
   Papel,
   PosicaoPapel,
   SaldoConta,
+  SubtipoPapel,
   TipoPapel,
 } from './tipos'
 
@@ -13,6 +15,8 @@ class BancoPatrimonio extends Dexie {
   categorias!: EntityTable<Categoria, 'id'>
   contas!: EntityTable<Conta, 'id'>
   tiposPapel!: EntityTable<TipoPapel, 'id'>
+  subtiposPapel!: EntityTable<SubtipoPapel, 'id'>
+  metas!: Table<Meta, string>
   papeis!: EntityTable<Papel, 'id'>
   meses!: EntityTable<Mes, 'id'>
   saldosConta!: Table<SaldoConta, [string, number]>
@@ -68,6 +72,13 @@ class BancoPatrimonio extends Dexie {
     // Não precisa converter dados: papéis antigos ficam sem conta até o usuário escolher uma.
     this.version(3).stores({
       papeis: '++id, codigo, tipoId, contaId',
+    })
+
+    // Versão 4 (Fase 8): subtipos, metas da divisão desejada. Papéis ganham "subtipoId" e
+    // "dolarizado" (campos opcionais, sem índice): papéis antigos continuam valendo como estão.
+    this.version(4).stores({
+      subtiposPapel: '++id, tipoId',
+      metas: 'chave',
     })
   }
 }

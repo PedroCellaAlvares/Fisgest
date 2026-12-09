@@ -1,9 +1,11 @@
 import { db } from './db'
 import type { Categoria } from './tipos'
+import { validarNomeUnico } from './validacao'
+
+const ROTULO = { entidade: 'categoria', genero: 'a', campo: 'nome' } as const
 
 export async function criarCategoria(nome: string, cor: string): Promise<number> {
-  const nomeLimpo = nome.trim()
-  if (!nomeLimpo) throw new Error('O nome da categoria não pode ficar vazio.')
+  const nomeLimpo = await validarNomeUnico(db.categorias, 'nome', nome, ROTULO)
   return db.categorias.add({ nome: nomeLimpo, cor })
 }
 
@@ -15,10 +17,9 @@ export async function editarCategoria(
   id: number,
   dados: Partial<Pick<Categoria, 'nome' | 'cor'>>,
 ): Promise<void> {
-  if (dados.nome !== undefined && !dados.nome.trim()) {
-    throw new Error('O nome da categoria não pode ficar vazio.')
-  }
-  await db.categorias.update(id, { ...dados, ...(dados.nome && { nome: dados.nome.trim() }) })
+  const nome =
+    dados.nome !== undefined ? await validarNomeUnico(db.categorias, 'nome', dados.nome, ROTULO, id) : undefined
+  await db.categorias.update(id, { ...dados, ...(nome !== undefined && { nome }) })
 }
 
 /** Só apaga se nenhuma conta usar a categoria. */
