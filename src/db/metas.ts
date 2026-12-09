@@ -9,12 +9,19 @@ export function listarMetas(): Promise<Meta[]> {
   return db.metas.toArray()
 }
 
-/** Define a meta (em centésimos de %). Zero apaga a meta. */
+/**
+ * Põe a categoria na divisão desejada com a meta em centésimos de %.
+ * Zero é válido: a categoria fica na lista, ainda sem porcentagem.
+ */
 export async function definirMeta(chave: string, pontos: number): Promise<void> {
   if (!FORMATO_CHAVE.test(chave)) throw new Error('Categoria da meta inválida.')
   if (!Number.isInteger(pontos) || pontos < 0 || pontos > META_MAXIMA) {
     throw new Error('A meta deve estar entre 0% e 100%.')
   }
-  if (pontos === 0) await db.metas.delete(chave)
-  else await db.metas.put({ chave, pontos })
+  await db.metas.put({ chave, pontos })
+}
+
+/** Tira a categoria da divisão desejada. */
+export async function removerMeta(chave: string): Promise<void> {
+  await db.metas.delete(chave)
 }

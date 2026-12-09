@@ -212,7 +212,7 @@ export function validarBackup(conteudo: unknown): { erros: string[]; backup?: Ar
     if (!valida) add(`Meta "${chave}": a categoria não existe no backup.`)
     if (chavesMeta.has(chave)) add(`Meta "${chave}" aparece mais de uma vez.`)
     chavesMeta.add(chave)
-    if (!ehInteiro(m.pontos) || m.pontos < 1 || m.pontos > 10000) add(`Meta "${chave}": percentual inválido.`)
+    if (!ehInteiro(m.pontos) || m.pontos < 0 || m.pontos > 10000) add(`Meta "${chave}": percentual inválido.`)
   })
 
   d.contas.forEach((c) => {

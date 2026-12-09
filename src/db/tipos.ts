@@ -52,7 +52,7 @@ export interface SubtipoPapel {
 
 /**
  * Meta da divisão desejada. `chave`: "tipo:ID", "sub:ID" ou "dolar".
- * `pontos`: centésimos de % (2550 = 25,50%), inteiro de 1 a 10000.
+ * `pontos`: centésimos de % (2550 = 25,50%), inteiro de 0 a 10000; 0 = categoria na lista, sem % ainda.
  */
 export interface Meta {
   chave: string

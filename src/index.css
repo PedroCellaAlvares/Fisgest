@@ -1768,3 +1768,121 @@ select {
 .rodape-divisao {
   margin-top: 1rem;
 }
+
+/* ---------- Divisão: duas pizzas ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.pizzas-divisao {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4rem;
+  align-items: start;
+  margin-bottom: 1.4rem;
+}
+
+.pizzas-divisao > .painel-grafico {
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .pizzas-divisao {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pizza-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.pizza-topo h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+.pizza-divisao {
+  height: 260px;
+  margin-bottom: 0.8rem;
+}
+
+.pizza-vazia {
+  color: var(--texto-suave);
+  border: 1px dashed var(--borda);
+  border-radius: var(--raio);
+  padding: 2.5rem 1rem;
+  text-align: center;
+  margin: 0 0 0.8rem;
+}
+
+.lista-metas {
+  list-style: none;
+  margin: 1rem 0 0.6rem;
+  padding: 0;
+}
+
+.lista-metas li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--borda);
+}
+
+.lista-metas .bolinha,
+.tabela-divisao .bolinha {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}
+
+.lista-metas .nome {
+  flex: 1;
+  min-width: 0;
+}
+
+.lista-metas .nome small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+}
+
+.adicionar-meta select {
+  width: 100%;
+  background: var(--superficie-2);
+  color: var(--texto);
+  border: 1px dashed var(--ouro);
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+}
+
+.fora-divisao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.6rem 1rem;
+  margin: 1rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--borda);
+}
+
+.fora-divisao dt {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+
+.fora-divisao dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
