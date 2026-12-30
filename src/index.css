@@ -1886,3 +1886,312 @@ select {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* ======================================================================
+   Fase 9: celular
+   ====================================================================== */
+
+/* Só no celular / só no computador */
+.so-celular,
+.menu-icone,
+.aporte-rapido {
+  display: none;
+}
+
+@keyframes folha-sobe {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+/* Alvos de toque de pelo menos 44 px e texto de 16 px (o iPhone dá zoom em campos menores) */
+@media (max-width: 760px), (pointer: coarse) {
+  .btn,
+  .segmentado button {
+    min-height: 44px;
+  }
+  .campo input[type='text'],
+  .campo select,
+  .seletor-mes select,
+  .adicionar-meta select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .campo-dinheiro {
+    min-height: 44px;
+  }
+  .campo-dinheiro input {
+    font-size: 16px;
+    min-height: 42px;
+  }
+  .lista-metas .btn {
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Menu vira barra inferior fixa */
+  .menu {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 6;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: space-around;
+    align-items: stretch;
+    gap: 0;
+    padding: 0.3rem 0.2rem calc(0.3rem + env(safe-area-inset-bottom));
+    border-right: 0;
+    border-bottom: 0;
+    border-top: 1px solid var(--borda);
+  }
+  .marca {
+    display: none;
+  }
+  .menu-item {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    padding: 0.3rem 0.1rem;
+    text-align: center;
+    font-size: 0.7rem;
+    line-height: 1.1;
+  }
+  .menu-icone {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+  .menu-rotulo {
+    white-space: nowrap;
+  }
+  .so-computador {
+    display: none;
+  }
+  .so-celular {
+    display: inline;
+  }
+  .conteudo {
+    padding: 1rem 1rem calc(5.75rem + env(safe-area-inset-bottom));
+  }
+
+  /* Painel lateral vira folha de tela cheia que sobe de baixo */
+  .gaveta-fundo {
+    align-items: flex-end;
+  }
+  .gaveta {
+    width: 100%;
+    height: 100dvh;
+    border-left: 0;
+    animation: folha-sobe 0.25s ease-out;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .gaveta-topo {
+    padding: 0.9rem 1rem;
+  }
+  .gaveta-corpo {
+    padding: 1.1rem 1rem 1.5rem;
+  }
+
+  /* Tabelas viram cartões */
+  .tabela-cartoes,
+  .tabela-cartoes tbody,
+  .tabela-cartoes tr,
+  .tabela-cartoes th,
+  .tabela-cartoes td {
+    display: block;
+  }
+  .tabela-cartoes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .tabela-divisao-rolagem,
+  .tabela-rolagem {
+    overflow: visible;
+    max-height: none;
+  }
+  .tabela-cartoes tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem 1rem;
+    background: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 0.7rem;
+  }
+  .tabela-cartoes th[scope='row'],
+  .tabela-cartoes tbody th:first-child {
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    font-weight: 700;
+    background: transparent;
+  }
+  .tabela-cartoes td,
+  .tabela-cartoes td.num {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .tabela-cartoes td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--texto-suave);
+    font-size: 0.78rem;
+    font-weight: 400;
+  }
+  .tabela-cartoes td.aportar {
+    grid-column: 1 / -1;
+    border-top: 1px dashed var(--ouro);
+    padding-top: 0.4rem;
+    margin-top: 0.1rem;
+  }
+  .tabela-cartoes td small {
+    display: inline;
+    margin-left: 0.4rem;
+  }
+
+  /* Divisão em modo rápido: aporte no topo */
+  .divisao-pagina {
+    display: flex;
+    flex-direction: column;
+  }
+  .divisao-pagina > * {
+    order: 3;
+  }
+  .divisao-pagina > .pagina-topo {
+    order: 0;
+    margin-bottom: 0.8rem;
+  }
+  .divisao-pagina > .aporte-painel {
+    order: 1;
+    margin-bottom: 0.8rem;
+  }
+  .divisao-pagina > .aporte-rapido {
+    order: 2;
+  }
+  .divisao-pagina > .tabela-divisao-rolagem {
+    order: 4;
+  }
+  .divisao-pagina > .rodape-divisao {
+    order: 5;
+  }
+  .pagina-topo.compacto p,
+  .aporte-painel p {
+    display: none;
+  }
+  .aporte-painel {
+    padding: 0.9rem 1rem;
+  }
+  .aporte-campo {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .aporte-campo .campo-dinheiro {
+    flex: 1;
+    max-width: 12rem;
+  }
+  .aporte-rapido {
+    display: block;
+    background: var(--superficie);
+    border: 1px solid var(--ouro);
+    border-radius: var(--raio);
+    padding: 0.4rem 1rem 0.9rem;
+    margin-bottom: 1.4rem;
+  }
+  .aporte-rapido p {
+    margin: 0.5rem 0 0;
+  }
+  .aporte-rapido ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .aporte-rapido li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.6rem;
+    align-items: baseline;
+    padding: 0.65rem 0;
+    border-top: 1px solid var(--borda);
+  }
+  .aporte-rapido li:first-child {
+    border-top: 0;
+  }
+  .aporte-rapido .bolinha {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+  }
+  .aporte-rapido strong {
+    color: var(--ouro-forte);
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .aporte-rapido small {
+    grid-column: 2;
+    color: var(--texto-suave);
+  }
+  .aporte-rapido .aporte-total {
+    border-top: 1px solid var(--borda);
+    padding-top: 0.6rem;
+    text-align: right;
+    color: var(--texto-suave);
+  }
+
+  .grafico-controles .seletor-mes {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 760px) {
+  /* "Para chegar na meta" ocupa a linha toda, para o valor não quebrar */
+  .tabela-cartoes td.falta {
+    grid-column: 1 / -1;
+  }
+  /* Meses: dois cubos por linha */
+  .cubos-meses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .tabela-cartoes tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tabela-cartoes td .resultado {
+    white-space: normal;
+    max-width: 100%;
+  }
+  .tabela-grafico td:nth-of-type(1) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  /* A linha inteira da caixinha "Mostrar arquivadas" é o alvo de toque */
+  .opcao-arquivadas {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .opcao-arquivadas input {
+    width: 22px;
+    height: 22px;
+  }
+}

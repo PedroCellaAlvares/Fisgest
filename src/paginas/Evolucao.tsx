@@ -235,7 +235,7 @@ export default function Evolucao() {
         <details className="tabela-grafico">
           <summary>Ver os valores em tabela</summary>
           <div className="tabela-rolagem">
-            <table>
+            <table className="tabela-cartoes">
               <thead>
                 <tr>
                   <th>Mês</th>
@@ -248,9 +248,9 @@ export default function Evolucao() {
                 {[...pontos].reverse().map((p) => (
                   <tr key={p.mesId}>
                     <th scope="row">{p.rotulo}</th>
-                    <td>{formatarReais(p.patrimonio)}</td>
-                    <td>{p.varMes ? <ChipVariacao variacao={p.varMes} /> : '—'}</td>
-                    <td>{p.noAno ? <ChipVariacao variacao={p.noAno} /> : '—'}</td>
+                    <td data-label="Patrimônio">{formatarReais(p.patrimonio)}</td>
+                    <td data-label="Mês anterior">{p.varMes ? <ChipVariacao variacao={p.varMes} /> : '—'}</td>
+                    <td data-label="No ano">{p.noAno ? <ChipVariacao variacao={p.noAno} /> : '—'}</td>
                   </tr>
                 ))}
               </tbody>

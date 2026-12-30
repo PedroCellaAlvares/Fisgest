@@ -24,6 +24,7 @@ import {
   textoParaPontos,
 } from '../utils/divisao'
 import { nomeDoMes } from '../utils/meses'
+import { ehToque } from '../utils/toque'
 
 const pct = (n: number) =>
   `${(n * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
@@ -94,6 +95,7 @@ function Pizza({ titulo, fatias, vazio }: { titulo: string; fatias: Fatia[]; vaz
               ))}
             </Pie>
             <Tooltip
+              trigger={ehToque() ? 'click' : 'hover'}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null
                 const f = payload[0].payload as Fatia
@@ -215,9 +217,14 @@ export default function Divisao() {
     await definirMeta(chave, Math.max(0, resto))
   }
 
+  const ordemAporte = linhas
+    .map((l) => ({ l, v: sugestao.get(l.chave) ?? 0 }))
+    .filter((x) => x.v > 0)
+    .sort((a, b) => b.v - a.v)
+
   return (
-    <>
-      <header className="pagina-topo">
+    <div className="divisao-pagina">
+      <header className="pagina-topo compacto">
         <div>
           <h1>Divisão</h1>
           <p>
@@ -342,7 +349,7 @@ export default function Divisao() {
         </section>
       </div>
 
-      <section className="painel-grafico aporte-painel">
+      <section className="painel-grafico aporte-painel" aria-label="Aporte">
         <label className="aporte-campo">
           <span>Quanto vou aportar</span>
           <CampoDinheiro valor={aporte} rotulo="Valor do aporte" aoSalvar={setAporte} />
@@ -356,9 +363,39 @@ export default function Divisao() {
         )}
       </section>
 
+      <section className="aporte-rapido" aria-label="Onde aportar">
+        {aporte <= 0 ? (
+          <p className="texto-suave">Digite quanto vai investir para ver quanto vai em cada categoria.</p>
+        ) : ordemAporte.length === 0 ? (
+          <p className="texto-suave">
+            Defina porcentagens (acima de 0%) na divisão desejada para ver onde aportar.
+          </p>
+        ) : (
+          <>
+            <ul>
+              {ordemAporte.map(({ l, v }) => (
+                <li key={l.chave}>
+                  <span className="bolinha" style={{ background: l.cor }} aria-hidden="true" />
+                  <span className="quanto">
+                    Aportar <strong>{formatarReais(v)}</strong> em {l.nome}
+                  </span>
+                  <small>
+                    {pct(l.percentualAtual)} → {pct(baseNova > 0 ? (l.valor + v) / baseNova : 0)}
+                    {l.metaPontos > 0 && ` (meta ${formatarMeta(l.metaPontos)})`}
+                  </small>
+                </li>
+              ))}
+            </ul>
+            <p className="aporte-total">
+              Total <strong>{formatarReais(totalAportado)}</strong>
+            </p>
+          </>
+        )}
+      </section>
+
       {linhas.length > 0 && (
         <div className="tabela-divisao-rolagem">
-          <table className="tabela-divisao">
+          <table className="tabela-divisao tabela-cartoes">
             <thead>
               <tr>
                 <th scope="col">Categoria</th>
@@ -378,14 +415,18 @@ export default function Divisao() {
                       <span className="bolinha" style={{ background: l.cor }} aria-hidden="true" />
                       {l.nome}
                     </th>
-                    <td className="num">
+                    <td className="num" data-label="Atual">
                       {formatarReais(l.valor)}
                       <small>{pct(l.percentualAtual)}</small>
                     </td>
-                    <td className="num">{l.metaPontos > 0 ? formatarMeta(l.metaPontos) : '—'}</td>
-                    <td className="num falta">{l.metaPontos > 0 ? rotuloFalta(l.falta) : '—'}</td>
+                    <td className="num" data-label="Meta">
+                      {l.metaPontos > 0 ? formatarMeta(l.metaPontos) : '—'}
+                    </td>
+                    <td className="num falta" data-label="Para chegar na meta">
+                      {l.metaPontos > 0 ? rotuloFalta(l.falta) : '—'}
+                    </td>
                     {aporte > 0 && (
-                      <td className="num aportar">
+                      <td className="num aportar" data-label="Aportar">
                         {aportar > 0 ? (
                           <>
                             <strong>{formatarReais(aportar)}</strong>
@@ -409,6 +450,6 @@ export default function Divisao() {
         de emergência (e qualquer subtipo “fora da divisão”) e o caixa das contas contam no
         patrimônio, mas não entram aqui.
       </p>
-    </>
+    </div>
   )
 }
